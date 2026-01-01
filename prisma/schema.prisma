@@ -1,0 +1,21 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Release {
+  id           String        @id @default(cuid())
+  title        String
+  artist       String        @default("")
+  description  String?
+  spotifyUrl   String
+  scheduledAt  DateTime
+  publishedAt  DateTime?
+  status       String        @default("SCHEDULED")
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+}
