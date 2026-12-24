@@ -20,6 +20,8 @@ export async function GET() {
       playlistId: process.env.SPOTIFY_PLAYLIST_ID ? 'set' : '',
       hasTursoUrl: !!process.env.TURSO_DATABASE_URL,
       hasTursoToken: !!process.env.TURSO_AUTH_TOKEN,
+      hasIgUserId: !!process.env.IG_USER_ID,
+      hasIgToken: !!process.env.IG_ACCESS_TOKEN,
     }
 
     return NextResponse.json({

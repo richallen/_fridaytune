@@ -7,6 +7,7 @@ import {
 import "./globals.css";
 import { PlayerProvider } from "@/components/Player";
 import StickyPlayer from "@/components/StickyPlayer";
+import SiteTracker from "@/components/SiteTracker";
 
 const bricolage = Bricolage_Grotesque({
   variable: "--next-bricolage",
@@ -47,6 +48,7 @@ export default function RootLayout({
         <PlayerProvider>
           {children}
           <StickyPlayer />
+          <SiteTracker />
         </PlayerProvider>
       </body>
     </html>

@@ -71,6 +71,10 @@ export default function AdminPage() {
   const [query, setQuery] = useState("")
   const [statusFilter, setStatusFilter] = useState<"ALL" | "SCHEDULED" | "PUBLISHED" | "FAILED">("ALL")
   const [health, setHealth] = useState<any | null>(null)
+  const [draw, setDraw] = useState<any | null>(null)
+  const [drawPreview, setDrawPreview] = useState<any | null>(null)
+  const [drawLoading, setDrawLoading] = useState(false)
+  const [stats, setStats] = useState<any | null>(null)
   const [subs, setSubs] = useState<Submission[]>([])
   const [sq, setSq] = useState("")
   const [sresults, setSresults] = useState<SearchResult[]>([])
@@ -249,7 +253,33 @@ export default function AdminPage() {
         if (res.ok) setHealth(await res.json())
       } catch {}
     })()
+    ;(async () => {
+      try {
+        const res = await fetch('/api/draw/status')
+        if (res.ok) setDraw(await res.json())
+      } catch {}
+    })()
+    ;(async () => {
+      try {
+        const res = await fetch('/api/admin/stats')
+        if (res.ok) setStats(await res.json())
+      } catch {}
+    })()
   }, [])
+
+  async function previewDraw() {
+    setDrawLoading(true)
+    setDrawPreview(null)
+    try {
+      const res = await fetch('/api/cron/draw?dry=1')
+      const d = await res.json()
+      setDrawPreview(d?.candidate ? d : { error: d?.error ?? 'No pick found' })
+    } catch (e: any) {
+      setDrawPreview({ error: e?.message ?? 'Draw failed' })
+    } finally {
+      setDrawLoading(false)
+    }
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -592,7 +622,21 @@ export default function AdminPage() {
             <HealthCard label="Failed" value={health?.counts?.failed ?? '—'} />
             <HealthCard label="Last 4 weeks" value={health?.counts?.last4Weeks ?? '—'} />
           </div>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+
+          {/* signals — visits, plays, click-throughs */}
+          <h3 className="kicker mt-6 text-[9px]">Signals</h3>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <HealthCard label="Visits · 7d" value={stats?.views?.d7 ?? '—'} sub={`${stats?.views?.d30 ?? '—'} last 30d · ${stats?.views?.today ?? '—'} today`} />
+            <HealthCard label="Plays · 7d" value={stats?.plays?.d7 ?? '—'} sub={`${stats?.plays?.d30 ?? '—'} last 30d`} />
+            <HealthCard label="Click-throughs · 7d" value={stats?.clicks?.d7 ?? '—'} sub={`${stats?.clicks?.d30 ?? '—'} last 30d`} />
+            <HealthCard label="CTR · 7d" value={stats ? `${stats.ctr}%` : '—'} sub="clicks per visit" />
+          </div>
+          <div className="mt-3 grid gap-3 sm:grid-cols-3">
+            <TopList title="Most read" rows={stats?.topPages} />
+            <TopList title="Most played" rows={stats?.topPlays} />
+            <TopList title="Most clicked" rows={stats?.topClicks} />
+          </div>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <div className="card p-4">
               <p className="kicker text-[9px]">Last published</p>
               <p className="mt-2 text-[13px] text-body">{health?.lastPublishedAt ? new Date(health.lastPublishedAt).toLocaleString() : '—'}</p>
@@ -613,6 +657,77 @@ export default function AdminPage() {
                   )}
                 </li>
               </ul>
+            </div>
+            <div className="card p-4">
+              <p className="kicker text-[9px]">Instagram</p>
+              <ul className="mt-2 space-y-1 text-[12px] text-body">
+                <li>Account — <a className="u-link" href="https://instagram.com/_fridaytune" target="_blank" rel="noopener noreferrer">@_fridaytune ↗</a></li>
+                <li>User ID — {health?.env?.hasIgUserId ? 'set' : 'missing'}</li>
+                <li>Access token — {health?.env?.hasIgToken ? 'set' : 'missing'}</li>
+                <li>
+                  Auto-post —{' '}
+                  {health?.env?.hasIgUserId && health?.env?.hasIgToken ? 'on' : 'off'}
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          {/* the Friday draw */}
+          <div className="card mt-3 p-4">
+            <div className="flex items-baseline justify-between gap-3">
+              <p className="kicker text-[9px]">The Friday draw</p>
+              <span className="kicker text-[8.5px] text-faint">
+                {draw?.nextDrawAt
+                  ? `next run ${new Date(draw.nextDrawAt).toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short' })} · 05:30 UTC`
+                  : '—'}
+              </span>
+            </div>
+            <ul className="mt-3 space-y-1.5 text-[12px] text-body">
+              {(draw?.playlists ?? []).map((p: any) => (
+                <li key={p.id} className="flex items-baseline justify-between gap-3">
+                  <a className="u-link min-w-0 truncate" href={p.url} target="_blank" rel="noopener noreferrer">
+                    {p.name ?? p.id}
+                  </a>
+                  <span className="kicker shrink-0 text-[8.5px] text-faint">
+                    {p.total ? `${p.total.toLocaleString()} tracks` : ''}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-3 border-t border-line-soft pt-3 text-[12px] text-body">
+              {draw?.queued ? (
+                <>
+                  <p>
+                    On the presses — <span className="font-medium">{draw.queued.title}</span>
+                    <span className="text-muted"> · {draw.queued.artist}</span>
+                    <span className="kicker ml-2 text-[8.5px] text-faint">
+                      {draw.queued.issue ? `FT-${String(draw.queued.issue).padStart(3, '0')} · ` : ''}
+                      lands {new Date(draw.queued.scheduledAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}
+                    </span>
+                  </p>
+                  <p className="kicker mt-1 text-[8.5px] text-faint">Something queued — the draw sits this one out.</p>
+                </>
+              ) : (
+                <p className="text-muted">Nothing queued — the draw picks at random on Friday.</p>
+              )}
+            </div>
+            <div className="mt-3 flex items-center gap-4">
+              <button
+                className="btn !px-3 !py-1.5 text-[9px]"
+                disabled={drawLoading}
+                onClick={() => void previewDraw()}
+              >
+                {drawLoading ? 'Drawing…' : 'Preview a draw'}
+              </button>
+              {drawPreview?.candidate && (
+                <span className="min-w-0 truncate text-[12px] text-muted">
+                  {drawPreview.candidate.artist} · {drawPreview.candidate.title}
+                  {drawPreview.ai?.genre ? ` — ${drawPreview.ai.genre}` : ''}
+                </span>
+              )}
+              {drawPreview?.error && (
+                <span className="text-[12px] text-vermilion">{drawPreview.error}</span>
+              )}
             </div>
           </div>
         </section>
@@ -684,11 +799,29 @@ export default function AdminPage() {
   )
 }
 
-function HealthCard({ label, value }: { label: string; value: string | number }) {
+function HealthCard({ label, value, sub }: { label: string; value: string | number; sub?: string }) {
   return (
     <div className="card p-4">
       <p className="kicker text-[9px]">{label}</p>
       <p className="mt-2 font-bricolage text-[26px] font-bold leading-none">{value}</p>
+      {sub && <p className="kicker mt-1.5 text-[8px] text-faint">{sub}</p>}
+    </div>
+  )
+}
+
+function TopList({ title, rows }: { title: string; rows?: { key: string; count: number }[] }) {
+  return (
+    <div className="card p-4">
+      <p className="kicker text-[9px]">{title}</p>
+      <ul className="mt-2.5 space-y-1.5">
+        {(rows ?? []).length === 0 && <li className="text-[12px] text-faint">No signal yet.</li>}
+        {(rows ?? []).map((r) => (
+          <li key={r.key} className="flex items-baseline justify-between gap-3 text-[12px]">
+            <span className="min-w-0 truncate text-body">{r.key}</span>
+            <span className="kicker shrink-0 text-[8.5px] text-faint">{r.count}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }
@@ -748,8 +881,8 @@ function ReleasesTable({ items, onChange }: { items: any[]; onChange: () => void
         <thead>
           <tr className="border-b border-line">
             <th className="kicker px-4 py-3 text-left text-[9px] font-normal">Cat.</th>
-            <th className="kicker px-4 py-3 text-left text-[9px] font-normal">Title</th>
-            <th className="kicker px-4 py-3 text-left text-[9px] font-normal">Artist</th>
+            <th className="kicker px-4 py-3 text-left text-[9px] font-normal">Single</th>
+            <th className="kicker px-4 py-3 text-left text-[9px] font-normal">Collection</th>
             <th className="kicker px-4 py-3 text-left text-[9px] font-normal">Status</th>
             <th className="kicker px-4 py-3 text-left text-[9px] font-normal">Scheduled</th>
             <th className="kicker px-4 py-3 text-left text-[9px] font-normal">Link</th>
@@ -764,10 +897,25 @@ function ReleasesTable({ items, onChange }: { items: any[]; onChange: () => void
                 {r.issue ? `FT-${String(r.issue).padStart(3, '0')}` : '—'}
               </td>
               <td className="px-4 py-3">
-                <div className="max-w-[220px] truncate font-medium">{r.title}</div>
-                {r.description && <div className="max-w-[220px] truncate text-xs text-muted">{r.description}</div>}
+                <div className="flex items-center gap-3">
+                  {r.coverUrl ? (
+                    <img src={r.coverUrl} alt="" loading="lazy" className="h-9 w-9 shrink-0 rounded-[2px] border border-line object-cover" />
+                  ) : (
+                    <span className="h-9 w-9 shrink-0 rounded-[2px] border border-dashed border-line" />
+                  )}
+                  <div className="min-w-0">
+                    <div className="max-w-[240px] truncate font-medium">{r.title}</div>
+                    <div className="max-w-[240px] truncate text-xs text-muted">{r.artist}</div>
+                  </div>
+                </div>
               </td>
-              <td className="px-4 py-3"><div className="max-w-[160px] truncate text-body">{r.artist}</div></td>
+              <td className="px-4 py-3">
+                {r.mood ? (
+                  <span className="kicker inline-block rounded-full border border-line px-2 py-0.5 text-[8.5px]">{r.mood}</span>
+                ) : (
+                  <span className="kicker text-[8.5px] text-faint">—</span>
+                )}
+              </td>
               <td className="px-4 py-3"><span className="status-chip" data-s={r.status}>{r.status}</span></td>
               <td className="px-4 py-3 text-body">
                 {editingId === r.id ? (

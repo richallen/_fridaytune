@@ -21,6 +21,8 @@ export default function StripPlayButton({ track }: { track: PlayerTrack | null }
       }}
       className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line text-faint transition hover:border-vermilion hover:text-vermilion"
       data-active={isPlaying}
+      data-track={isPlaying ? undefined : "play"}
+      data-target={track.catalogue ?? track.title}
     >
       {isPlaying ? (
         <svg width="6" height="7" viewBox="0 0 8 9" aria-hidden="true">

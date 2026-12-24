@@ -52,3 +52,11 @@ model Submission {
   status     String   @default("NEW")
   createdAt  DateTime @default(now())
 }
+
+model Event {
+  id        String   @id @default(cuid())
+  type      String   // 'view' | 'play' | 'click'
+  path      String?  // page path for views
+  target    String?  // outbound host for clicks, catalogue no. for plays
+  createdAt DateTime @default(now())
+}

@@ -11,6 +11,8 @@ export default function SurpriseButton({ tracks }: { tracks: PlayerTrack[] }) {
     <button
       type="button"
       className="u-link"
+      data-track="play"
+      data-target="surprise"
       onClick={() => {
         const pool =
           tracks.length > 1

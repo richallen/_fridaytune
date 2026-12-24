@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { drawCandidate } from '@/lib/draw'
+import { publishRelease } from '@/lib/publish'
 
 export const dynamic = 'force-dynamic'
 
 /** Friday draw — picks a random unpressed track from the source playlists,
- *  enriches it and schedules it for today. Runs before /api/cron/publish,
- *  which then presses it live. Skipped whenever a pressing is already
- *  queued, so a manual pick always wins. */
+ *  enriches it and presses it live in one run (05:30 UTC Fridays). Skipped
+ *  whenever a pressing is already queued, so a manual pick always wins. */
 export async function GET(req: NextRequest) {
   try {
     const dry = new URL(req.url).searchParams.get('dry') === '1'
@@ -21,10 +21,8 @@ export async function GET(req: NextRequest) {
     const { meta, ai } = drawn
     if (dry) return NextResponse.json({ skipped: queued > 0, candidate: meta, ai })
 
-    // Schedule for 02:00 today — already past by cron time, so the publish
-    // run picks it up straight away.
-    const now = new Date()
-    const scheduledAt = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 2, 0, 0)
+    // Scheduled for now — it goes live in the same run below.
+    const scheduledAt = new Date()
 
     const latest = await prisma.release.findFirst({
       where: { issue: { not: null } },
@@ -58,7 +56,13 @@ export async function GET(req: NextRequest) {
       },
     })
 
-    return NextResponse.json({ skipped: false, release })
+    try {
+      const published = await publishRelease(release)
+      return NextResponse.json({ skipped: false, release: published })
+    } catch (err: any) {
+      await prisma.release.update({ where: { id: release.id }, data: { status: 'FAILED' } })
+      return NextResponse.json({ skipped: false, release, publishError: err?.message ?? 'publish failed' }, { status: 502 })
+    }
   } catch (e: any) {
     return NextResponse.json({ error: e?.message ?? 'Unknown error' }, { status: 500 })
   }

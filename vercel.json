@@ -2,12 +2,11 @@
   "crons": [
     {
       "path": "/api/cron/draw",
-      "schedule": "30 11 * * 5"
-    }
-    ,
+      "schedule": "30 5 * * 5"
+    },
     {
       "path": "/api/cron/publish",
-      "schedule": "0 12 * * 5"
+      "schedule": "35 5 * * 5"
     }
   ]
 }
