@@ -23,7 +23,19 @@ export type Edition = {
   appleMusicUrl: string | null;
   bandcampUrl: string | null;
   previewUrl: string | null;
+  /** This pressing's sleeve colour — rotates weekly through the set. */
+  press: string;
 };
+
+/** The sleeve stock colours — one per pressing, in catalogue order. */
+const PRESS_COLOURS = [
+  "#2d4a8f", // cobalt
+  "#a83a2c", // vermilion
+  "#3a5a48", // sage
+  "#8f5c1c", // ochre
+  "#5c3a5e", // plum
+  "#2f5560", // petrol
+];
 
 const MONTHS = [
   "JAN", "FEB", "MAR", "APR", "MAY", "JUN",
@@ -63,6 +75,7 @@ export function toEdition(r: Release): Edition {
     appleMusicUrl: r.appleMusicUrl ?? null,
     bandcampUrl: r.bandcampUrl ?? null,
     previewUrl: r.audioPreviewUrl ?? null,
+    press: PRESS_COLOURS[(r.issue ?? 0) % PRESS_COLOURS.length],
   };
 }
 

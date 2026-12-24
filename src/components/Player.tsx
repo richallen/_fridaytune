@@ -22,6 +22,11 @@ type PlayerState = {
   playing: boolean;
   t: number;
   dur: number;
+  /** The archive in play order — ending a track advances to the next. */
+  queue: PlayerTrack[];
+  /** True once playback has actually started — the sticky bar stays hidden until then. */
+  activated: boolean;
+  setQueue: (q: PlayerTrack[]) => void;
   /** Load a track (or toggle if it's already loaded). */
   play: (t: PlayerTrack) => void;
   /** Seat a track in the deck without playing — ignored while something plays. */
@@ -41,10 +46,18 @@ export function usePlayer() {
 
 export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const queueRef = useRef<PlayerTrack[]>([]);
   const [track, setTrack] = useState<PlayerTrack | null>(null);
+  const [queue, setQueueState] = useState<PlayerTrack[]>([]);
   const [playing, setPlaying] = useState(false);
+  const [activated, setActivated] = useState(false);
   const [t, setT] = useState(0);
   const [dur, setDur] = useState(0);
+
+  const setQueue = useCallback((q: PlayerTrack[]) => {
+    queueRef.current = q;
+    setQueueState(q);
+  }, []);
 
   const play = useCallback(
     (next: PlayerTrack) => {
@@ -117,17 +130,46 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <Ctx.Provider
-      value={{ track, playing, t, dur, play, preload, toggle, seek, close }}
+      value={{
+        track,
+        playing,
+        t,
+        dur,
+        queue,
+        activated,
+        setQueue,
+        play,
+        preload,
+        toggle,
+        seek,
+        close,
+      }}
     >
       {children}
       <audio
         ref={audioRef}
         preload="metadata"
-        onPlay={() => setPlaying(true)}
+        onPlay={() => {
+          setPlaying(true);
+          setActivated(true);
+        }}
         onPause={() => setPlaying(false)}
         onEnded={() => {
           setPlaying(false);
           setT(0);
+          // advance the playlist — next preview in the archive
+          const q = queueRef.current;
+          const idx = track ? q.findIndex((x) => x.id === track.id) : -1;
+          const next = idx >= 0 ? q[idx + 1] : null;
+          if (next) {
+            const el = audioRef.current;
+            setTrack(next);
+            setDur(0);
+            if (el) {
+              el.src = next.src;
+              void el.play().catch(() => {});
+            }
+          }
         }}
         onTimeUpdate={(e) => setT(e.currentTarget.currentTime)}
         onLoadedMetadata={(e) => setDur(e.currentTarget.duration)}

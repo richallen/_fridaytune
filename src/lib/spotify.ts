@@ -1,3 +1,7 @@
+export const PLAYLIST_URL =
+  process.env.NEXT_PUBLIC_SPOTIFY_PLAYLIST_URL ??
+  'https://open.spotify.com/playlist/6LEOCLuY9RHwaiPuAxXCm0'
+
 export function normalizeSpotifyUrl(spotifyUrl: string): string | null {
   try {
     const url = new URL(spotifyUrl)

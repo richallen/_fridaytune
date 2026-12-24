@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import {
   Bricolage_Grotesque,
-  Instrument_Serif,
   Plus_Jakarta_Sans,
   JetBrains_Mono,
 } from "next/font/google";
@@ -12,13 +11,6 @@ import StickyPlayer from "@/components/StickyPlayer";
 const bricolage = Bricolage_Grotesque({
   variable: "--next-bricolage",
   subsets: ["latin"],
-});
-
-const instrument = Instrument_Serif({
-  variable: "--next-instrument",
-  subsets: ["latin"],
-  weight: "400",
-  style: ["normal", "italic"],
 });
 
 const jakarta = Plus_Jakarta_Sans({
@@ -45,7 +37,7 @@ export default function RootLayout({
   return (
     <html lang="en-GB" suppressHydrationWarning>
       <body
-        className={`${bricolage.variable} ${instrument.variable} ${jakarta.variable} ${jetbrains.variable} antialiased`}
+        className={`${bricolage.variable} ${jakarta.variable} ${jetbrains.variable} antialiased`}
       >
         <script
           dangerouslySetInnerHTML={{

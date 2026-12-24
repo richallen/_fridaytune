@@ -9,10 +9,13 @@ function fmt(t: number): string {
 
 /** Bottom bar that follows you down the page while a preview plays. */
 export default function StickyPlayer() {
-  const { track, playing, t, dur, toggle, seek, close } = usePlayer();
-  if (!track) return null;
+  const { track, playing, t, dur, queue, activated, toggle, seek, close } =
+    usePlayer();
+  if (!track || !activated) return null;
 
   const progress = dur > 0 ? t / dur : 0;
+  const idx = queue.findIndex((x) => x.id === track.id);
+  const next = idx >= 0 ? queue[idx + 1] : null;
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/95 backdrop-blur">
@@ -43,7 +46,8 @@ export default function StickyPlayer() {
             <span className="kicker ml-2 text-[9px]">— {track.artist}</span>
           </p>
           <p className="kicker mt-0.5 text-[8px]">
-            {track.catalogue} · preview · space to pause
+            {track.catalogue} · preview
+            {next ? ` · up next “${next.title}”` : " · space to pause"}
           </p>
         </div>
 
@@ -62,7 +66,7 @@ export default function StickyPlayer() {
         >
           <div className="relative h-[3px] w-full rounded-full bg-line-soft">
             <div
-              className="absolute inset-y-0 left-0 rounded-full bg-ochre"
+              className="absolute inset-y-0 left-0 rounded-full bg-vermilion"
               style={{ width: `${progress * 100}%` }}
             />
           </div>

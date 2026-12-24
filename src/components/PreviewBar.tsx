@@ -80,7 +80,7 @@ export default function PreviewBar({
             style={{
               height: `${Math.round(h * 100)}%`,
               backgroundColor:
-                i / BARS < progress ? "var(--accent-2)" : "var(--faint)",
+                i / BARS < progress ? "var(--accent)" : "var(--faint)",
               opacity: i / BARS < progress ? 1 : 0.6,
             }}
           />

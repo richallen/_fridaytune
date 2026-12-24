@@ -7,6 +7,15 @@ import LogoMark from '@/components/LogoMark'
 
 const PLAYLIST_URL = 'https://open.spotify.com/playlist/6LEOCLuY9RHwaiPuAxXCm0?si=5e45b4e671424bd5'
 
+type Submission = {
+  id: string
+  spotifyUrl: string
+  name?: string | null
+  note?: string | null
+  status: string
+  createdAt: string
+}
+
 type Fetched = {
   title?: string
   artist?: string
@@ -45,6 +54,7 @@ export default function AdminPage() {
   const [query, setQuery] = useState("")
   const [statusFilter, setStatusFilter] = useState<"ALL" | "SCHEDULED" | "PUBLISHED" | "FAILED">("ALL")
   const [health, setHealth] = useState<any | null>(null)
+  const [subs, setSubs] = useState<Submission[]>([])
 
   function isValidSpotifyTrackUrl(url: string) {
     try {
@@ -109,8 +119,42 @@ export default function AdminPage() {
     } catch {}
   }
 
+  async function loadSubs() {
+    try {
+      const res = await fetch('/api/submissions')
+      const data = await res.json()
+      setSubs((data?.submissions ?? []).filter((s: Submission) => s.status === 'NEW'))
+    } catch {}
+  }
+
+  async function pressSubmission(s: Submission) {
+    setSpotifyUrl(s.spotifyUrl)
+    void autofill(s.spotifyUrl)
+    try {
+      await fetch(`/api/submissions/${s.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'PRESSED' }),
+      })
+    } catch {}
+    setSubs((prev) => prev.filter((x) => x.id !== s.id))
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  async function dismissSubmission(s: Submission) {
+    try {
+      await fetch(`/api/submissions/${s.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'DISMISSED' }),
+      })
+    } catch {}
+    setSubs((prev) => prev.filter((x) => x.id !== s.id))
+  }
+
   useEffect(() => {
     loadUpcoming()
+    void loadSubs()
     ;(async () => {
       try {
         const res = await fetch('/api/admin/health')
@@ -300,6 +344,56 @@ export default function AdminPage() {
           </div>
         </div>
 
+        {/* suggestion box */}
+        <section className="mt-12">
+          <div className="flex items-baseline justify-between">
+            <h2 className="font-bricolage text-[18px] font-bold uppercase tracking-[-0.02em]">The suggestion box</h2>
+            <span className="kicker text-[9px]">
+              {subs.length} {subs.length === 1 ? 'demo' : 'demos'} waiting
+            </span>
+          </div>
+          <div className="rule-double mt-3" aria-hidden="true" />
+          {subs.length === 0 ? (
+            <div className="card mt-5 p-6 text-[13px] text-muted">
+              The box is empty. Listeners can file a demo at /submit.
+            </div>
+          ) : (
+            <ul className="mt-5 space-y-2">
+              {subs.map((s) => (
+                <li key={s.id} className="card flex flex-wrap items-center gap-x-5 gap-y-2 p-4">
+                  <a
+                    href={s.spotifyUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="u-link max-w-[280px] truncate font-jakarta text-[12.5px]"
+                  >
+                    {s.spotifyUrl.replace('https://open.spotify.com/track/', 'spotify:')}
+                  </a>
+                  {s.name && (
+                    <span className="kicker text-[9px] text-faint">— {s.name}</span>
+                  )}
+                  {s.note && (
+                    <span className="min-w-0 flex-1 truncate text-[14px] italic text-muted">
+                      “{s.note}”
+                    </span>
+                  )}
+                  <span className="kicker text-[8.5px] text-faint">
+                    {new Date(s.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}
+                  </span>
+                  <span className="ml-auto flex items-center gap-2">
+                    <button className="btn btn-primary !px-3 !py-1.5 text-[10px]" onClick={() => void pressSubmission(s)}>
+                      Press it
+                    </button>
+                    <button className="u-link text-[10px]" onClick={() => void dismissSubmission(s)}>
+                      Dismiss
+                    </button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
         {/* health */}
         <section className="mt-12">
           <div className="flex items-baseline justify-between">
@@ -324,6 +418,15 @@ export default function AdminPage() {
                 <li>Client ID — {health?.env?.hasClientId ? 'set' : 'missing'}</li>
                 <li>Client Secret — {health?.env?.hasClientSecret ? 'set' : 'missing'}</li>
                 <li>Playlist — {health?.env?.playlistId || 'missing'}</li>
+                <li>
+                  Playlist access —{' '}
+                  {health?.env?.hasRefreshToken || health?.env?.hasAccessToken
+                    ? 'connected'
+                    : 'not connected'}
+                  {!health?.env?.hasRefreshToken && !health?.env?.hasAccessToken && (
+                    <a href="/api/spotify/auth" className="u-link ml-2">Connect ↗</a>
+                  )}
+                </li>
               </ul>
             </div>
           </div>

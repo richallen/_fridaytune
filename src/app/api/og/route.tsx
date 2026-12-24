@@ -4,9 +4,9 @@ import { getEditions } from "@/lib/editions";
 
 export const dynamic = "force-dynamic";
 
-const COBALT = "#26408f";
+
 const CREAM = "#f3efe7";
-const OCHRE = "#d69432";
+
 
 export async function GET(req: NextRequest) {
   const sel = req.nextUrl.searchParams.get("e");
@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
           height: 630,
           display: "flex",
           flexDirection: "column",
-          background: COBALT,
+          background: e.press,
           color: CREAM,
           padding: "56px 64px",
           fontFamily: "sans-serif",
@@ -38,7 +38,7 @@ export async function GET(req: NextRequest) {
             fontSize: 22,
             letterSpacing: 6,
             textTransform: "uppercase",
-            color: OCHRE,
+            color: CREAM,
           }}
         >
           <span>{e.catalogue}</span>
@@ -102,7 +102,7 @@ export async function GET(req: NextRequest) {
                 fontSize: 30,
                 letterSpacing: 6,
                 textTransform: "uppercase",
-                color: OCHRE,
+                color: CREAM,
               }}
             >
               {`— ${e.artist} —`}

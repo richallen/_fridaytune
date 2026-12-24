@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { publishToYouTube } from '@/lib/publisher/youtube'
 import { publishToInstagram } from '@/lib/publisher/instagram'
+import { addTrackToPlaylist, getTrackId } from '@/lib/spotify'
 
 export const dynamic = 'force-dynamic'
 
@@ -26,6 +27,11 @@ export async function GET() {
           where: { id: r.id },
           data: { status: 'PUBLISHED', publishedAt: new Date() },
         })
+
+        // Best-effort: add the single to the Spotify playlist.
+        const trackId = getTrackId(r.spotifyUrl)
+        if (trackId) addTrackToPlaylist(trackId).catch(() => {})
+
         results.push({ id: r.id, ok: true, status: updated.status })
       } catch (err: any) {
         await prisma.release.update({ where: { id: r.id }, data: { status: 'FAILED' } })

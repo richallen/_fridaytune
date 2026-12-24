@@ -18,6 +18,8 @@ export async function GET() {
       hasRefreshToken: !!process.env.SPOTIFY_REFRESH_TOKEN,
       hasAccessToken: !!process.env.SPOTIFY_ACCESS_TOKEN,
       playlistId: process.env.SPOTIFY_PLAYLIST_ID ? 'set' : '',
+      hasTursoUrl: !!process.env.TURSO_DATABASE_URL,
+      hasTursoToken: !!process.env.TURSO_AUTH_TOKEN,
     }
 
     return NextResponse.json({

@@ -6,7 +6,7 @@ export default function LogoMark({ size = 13 }: { size?: number }) {
       style={{ fontSize: size, letterSpacing: "0.22em" }}
     >
       Friday Tune
-      <span className="text-faint"> — EST. 2024</span>
+      <span className="text-faint"> — EST. 2026</span>
     </span>
   );
 }

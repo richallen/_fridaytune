@@ -19,7 +19,7 @@ export default function StripPlayButton({ track }: { track: PlayerTrack | null }
         e.stopPropagation();
         play(track);
       }}
-      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line text-faint transition hover:border-ochre hover:text-ochre"
+      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line text-faint transition hover:border-vermilion hover:text-vermilion"
       data-active={isPlaying}
     >
       {isPlaying ? (

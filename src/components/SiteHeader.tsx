@@ -6,13 +6,22 @@ export default function SiteHeader() {
   return (
     <header className="mx-auto w-full max-w-[1160px] px-5 pt-7 sm:px-8">
       <div className="flex items-center justify-between gap-4">
-        <Link href="/" className="text-ink transition-colors hover:text-cobalt">
+        <Link href="/" className="text-ink transition-colors hover:text-vermilion">
           <LogoMark size={14} />
         </Link>
         <div className="flex items-center gap-4">
-          <span className="kicker hidden text-[9.5px] sm:block">
-            A singles club · every Friday
-          </span>
+          <Link
+            href="/archives"
+            className="kicker text-[9.5px] transition-colors hover:text-vermilion"
+          >
+            The archives
+          </Link>
+          <Link
+            href="/submit"
+            className="kicker text-[9.5px] transition-colors hover:text-vermilion"
+          >
+            Send a demo
+          </Link>
           <ThemeToggle />
         </div>
       </div>

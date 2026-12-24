@@ -5,7 +5,7 @@ import StripPlayButton from "@/components/StripPlayButton";
 export default function Jukebox({
   editions,
   basePath = "/",
-  title = "The Jukebox",
+  title = "The Archives",
   deckId,
 }: {
   editions: Edition[];
@@ -44,11 +44,17 @@ export default function Jukebox({
               href={`${basePath}?e=${e.issue ?? e.id}`}
               className="flex min-w-0 flex-1 items-center gap-5"
             >
+              <span
+                aria-hidden="true"
+                className="h-3.5 w-3.5 shrink-0 rounded-[1px]"
+                style={{ background: e.press }}
+                title={`${e.catalogue} stock`}
+              />
               <span className="kicker w-[62px] shrink-0 text-faint group-hover:text-vermilion">
                 {e.catalogue}
               </span>
               <span className="min-w-0 flex-1 truncate">
-                <span className="font-instrument text-[16.5px] italic leading-none">
+                <span className="text-[15px] font-medium leading-none">
                   “{e.title}”
                 </span>
                 <span className="kicker ml-2.5 text-[9.5px]">

@@ -7,7 +7,7 @@ const PROMPT = `You write for Friday Tune, a weekly music curation that presses 
 Given a track, return ONLY a JSON object with:
 - "genre": a short genre tag, 1–3 words (e.g. "Dub Techno", "Ambient & Dub", "Leftfield Pop")
 - "dek": one line summarising the record (max 120 chars)
-- "notes": liner notes, exactly 2 sentences, dry and observant
+- "notes": liner notes, exactly 2 sentences, dry and observant. Describe how the record SOUNDS — its texture, rhythm, mood. NEVER invent or state recording history, dates, places, equipment or circumstances. If a fact isn't universally verifiable, leave it out.
 - "location": the city most associated with the artist or label (e.g. "Berlin"), or null
 - "bpm": estimated BPM as an integer, or null if unsure
 - "musicalKey": estimated musical key like "G MINOR", or null if unsure
