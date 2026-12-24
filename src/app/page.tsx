@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
+import Link from "next/link";
+import { redirect } from "next/navigation";
 import {
   getEditions,
   nextCatalogue,
@@ -49,9 +52,14 @@ export default async function Home({
   const sel = typeof params.e === "string" ? params.e : null;
 
   const editions = await getEditions();
-  const featured =
-    editions.find((e) => String(e.issue) === sel || e.id === sel) ??
-    editions[0];
+  // legacy deep links — singles live at /singles/<issue> now
+  if (sel) {
+    const match = editions.find(
+      (e) => String(e.issue) === sel || e.id === sel
+    );
+    if (match) redirect(`/singles/${match.issue ?? match.id}`);
+  }
+  const featured = editions[0];
 
   if (!featured) {
     return (
@@ -67,10 +75,25 @@ export default async function Home({
 
   return (
     <div className="min-h-screen">
-      <SiteHeader />
+      <div
+        className="press-band flex min-h-dvh flex-col pb-12"
+        style={{ "--press": featured.press } as CSSProperties}
+      >
+        <SiteHeader />
+        <div className="mx-auto flex w-full max-w-[1160px] flex-1 flex-col justify-center px-5 pt-8 sm:px-8">
+          <p className="kicker mb-4 text-center">This week&rsquo;s tune</p>
+          <SingleLabel edition={featured} />
+          <p className="mt-6 text-center">
+            <Link
+              href={`/singles/${featured.issue ?? featured.id}`}
+              className="u-link"
+            >
+              More on {featured.catalogue} →
+            </Link>
+          </p>
+        </div>
+      </div>
       <main className="mx-auto w-full max-w-[1160px] px-5 pt-10 sm:px-8">
-        <p className="kicker mb-4 text-center">This week&rsquo;s tune</p>
-        <SingleLabel edition={featured} />
         <PlayerBoot
           track={
             featured.previewUrl

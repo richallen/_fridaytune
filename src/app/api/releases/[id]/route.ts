@@ -6,13 +6,35 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
   try {
     const { id } = await context.params
     const body = await req.json()
-    const { title, artist, description, spotifyUrl, scheduledAt, status, publishedAt } = body ?? {}
+    const {
+      title, artist, description, spotifyUrl, scheduledAt, status, publishedAt,
+      mood, dek, location, artistBio, album, albumYear, albumLabel, albumBio,
+      coverUrl, appleMusicUrl, bandcampUrl, audioPreviewUrl, durationSec,
+      bpm, musicalKey, issue,
+    } = body ?? {}
 
     const data: any = {}
-    if (title !== undefined) data.title = title
-    if (artist !== undefined) data.artist = artist
-    if (description !== undefined) data.description = description
-    if (spotifyUrl !== undefined) data.spotifyUrl = spotifyUrl
+    const setIf = (key: string, v: any) => { if (v !== undefined) data[key] = v }
+    setIf('title', title)
+    setIf('artist', artist)
+    setIf('description', description)
+    setIf('spotifyUrl', spotifyUrl)
+    setIf('mood', mood)
+    setIf('dek', dek)
+    setIf('location', location)
+    setIf('artistBio', artistBio)
+    setIf('album', album)
+    setIf('albumYear', albumYear)
+    setIf('albumLabel', albumLabel)
+    setIf('albumBio', albumBio)
+    setIf('coverUrl', coverUrl)
+    setIf('appleMusicUrl', appleMusicUrl)
+    setIf('bandcampUrl', bandcampUrl)
+    setIf('audioPreviewUrl', audioPreviewUrl)
+    setIf('durationSec', durationSec)
+    setIf('bpm', bpm)
+    setIf('musicalKey', musicalKey)
+    setIf('issue', issue)
     if (scheduledAt !== undefined) data.scheduledAt = new Date(scheduledAt)
     if (publishedAt !== undefined) data.publishedAt = new Date(publishedAt)
     if (status !== undefined) {

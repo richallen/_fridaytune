@@ -17,10 +17,16 @@ export default function SiteHeader() {
             The archives
           </Link>
           <Link
+            href="/collections"
+            className="kicker text-[9.5px] transition-colors hover:text-vermilion"
+          >
+            Collections
+          </Link>
+          <Link
             href="/submit"
             className="kicker text-[9.5px] transition-colors hover:text-vermilion"
           >
-            Send a demo
+            Suggest a tune
           </Link>
           <ThemeToggle />
         </div>

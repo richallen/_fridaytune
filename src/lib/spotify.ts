@@ -40,6 +40,32 @@ export function toEmbedUrl(spotifyUrl: string): string | null {
   }
 }
 
+let appToken: { token: string; exp: number } | null = null
+
+/** Client-credentials token for read-only API calls (search, track lookup). */
+export async function getAppToken(): Promise<string | null> {
+  if (appToken && appToken.exp > Date.now()) return appToken.token
+  const id = process.env.SPOTIFY_CLIENT_ID
+  const secret = process.env.SPOTIFY_CLIENT_SECRET
+  if (!id || !secret) return null
+  const creds = Buffer.from(`${id}:${secret}`).toString('base64')
+  const res = await fetch('https://accounts.spotify.com/api/token', {
+    method: 'POST',
+    headers: {
+      Authorization: `Basic ${creds}`,
+      'Content-Type': 'application/x-www-form-urlencoded',
+    },
+    body: 'grant_type=client_credentials',
+  })
+  if (!res.ok) return null
+  const data = await res.json()
+  appToken = {
+    token: data.access_token,
+    exp: Date.now() + (data.expires_in - 60) * 1000,
+  }
+  return appToken.token
+}
+
 export function getTrackId(spotifyUrl: string): string | null {
   const canonical = normalizeSpotifyUrl(spotifyUrl)
   if (!canonical) return null

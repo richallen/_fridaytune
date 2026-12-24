@@ -160,6 +160,42 @@ body::before {
   color: var(--label-ink);
 }
 
+/* the press band — the top section wears this week's stock colour */
+.press-band {
+  --ink: var(--label-ink);
+  --body: var(--label-ink);
+  --muted: var(--label-muted);
+  --faint: var(--label-muted);
+  --line: var(--label-line);
+  --line-soft: var(--label-line);
+  background: var(--press, #2d4a8f);
+  color: var(--label-ink);
+}
+.press-band .u-link {
+  color: var(--label-ink);
+}
+.press-band .u-link:hover {
+  color: var(--label-ink);
+  text-decoration-color: var(--label-ink);
+}
+.press-band .text-ink {
+  color: var(--label-ink);
+}
+.press-band .kicker:hover,
+.press-band a.kicker:hover {
+  color: var(--label-ink);
+}
+.press-band .stream-pill {
+  background: var(--label-ink);
+  border-color: var(--label-ink);
+  color: var(--press, #2d4a8f);
+}
+.press-band .stream-pill:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #faf8f3;
+}
+
 /* mono text links — SPOTIFY ↗ */
 .u-link {
   font-family: var(--font-jetbrains);
@@ -299,4 +335,13 @@ select.field {
   border-left: 2.5px solid var(--accent);
   border-color: var(--line);
   border-left-color: var(--accent);
+}
+
+/* strips on a press-band — transparent rows with cream rules, not paper cards */
+.press-band .strip {
+  background: transparent;
+}
+.press-band .strip:hover {
+  background: rgba(243, 239, 231, 0.07);
+  border-color: var(--label-line);
 }

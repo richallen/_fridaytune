@@ -12,6 +12,11 @@ model Release {
   id              String        @id @default(cuid())
   title           String
   artist          String        @default("")
+  artistBio       String?
+  album           String?
+  albumYear       String?
+  albumLabel      String?
+  albumBio        String?
   description     String?
   spotifyUrl      String
   appleMusicUrl   String?
@@ -30,6 +35,13 @@ model Release {
   status          String        @default("SCHEDULED")
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
+}
+
+model Collection {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  playlistUrl String?
+  updatedAt   DateTime @updatedAt
 }
 
 model Submission {

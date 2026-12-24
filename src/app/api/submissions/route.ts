@@ -1,12 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
-function isValidSpotifyTrackUrl(url: string): boolean {
+function isValidMusicUrl(url: string): boolean {
   try {
     const u = new URL(url);
-    if (u.hostname !== "open.spotify.com") return false;
-    const parts = u.pathname.split("/").filter(Boolean);
-    return parts[0] === "track" && !!parts[1];
+    if (u.protocol !== "https:" && u.protocol !== "http:") return false;
+    const h = u.hostname.replace(/^www\./, "");
+    if (h === "open.spotify.com") {
+      const parts = u.pathname.split("/").filter(Boolean);
+      return parts[0] === "track" && !!parts[1];
+    }
+    if (h === "music.apple.com") return u.pathname.split("/").filter(Boolean).length >= 2;
+    if (h.endsWith(".bandcamp.com") || h === "bandcamp.com") return true;
+    return false;
   } catch {
     return false;
   }
@@ -26,9 +32,9 @@ export async function POST(req: NextRequest) {
   const name = String(body?.name ?? "").trim().slice(0, 120) || null;
   const note = String(body?.note ?? "").trim().slice(0, 500) || null;
 
-  if (!isValidSpotifyTrackUrl(spotifyUrl)) {
+  if (!isValidMusicUrl(spotifyUrl)) {
     return NextResponse.json(
-      { error: "We need a Spotify track link — the demo policy is strict on that." },
+      { error: "We need a link we can actually play — Spotify, Apple Music or Bandcamp." },
       { status: 400 }
     );
   }

@@ -62,24 +62,25 @@ export default function SubmitPage() {
           ) : (
             <>
               <h1 className="font-bricolage text-[22px] font-bold uppercase tracking-[-0.02em]">
-                Suggest a single
+                Suggest a tune
               </h1>
               <p className="mt-3 text-[14px] leading-relaxed text-muted">
                 One track, pressed every Friday. If you think something belongs in
-                the catalogue, drop the Spotify link below. We listen to
-                everything; we press almost nothing. That's the whole policy.
+                the catalogue, drop a link below — Spotify, Apple Music or
+                Bandcamp all work. We listen to everything; we press almost
+                nothing. That's the whole policy.
               </p>
 
               <form onSubmit={submit} className="mt-6 space-y-4">
                 <div>
                   <label className="kicker mb-1.5 block text-[9px]">
-                    Spotify track URL
+                    A link to the track
                   </label>
                   <input
                     className="field"
                     value={spotifyUrl}
                     onChange={(e) => setSpotifyUrl(e.target.value)}
-                    placeholder="https://open.spotify.com/track/…"
+                    placeholder="Spotify, Apple Music or Bandcamp"
                     required
                   />
                 </div>

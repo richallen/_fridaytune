@@ -1,8 +1,9 @@
 "use client"
 
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { toEmbedUrl } from '@/lib/spotify'
+import { SHELVES } from '@/lib/editions'
 import LogoMark from '@/components/LogoMark'
 
 const PLAYLIST_URL = 'https://open.spotify.com/playlist/6LEOCLuY9RHwaiPuAxXCm0?si=5e45b4e671424bd5'
@@ -20,12 +21,26 @@ type Fetched = {
   title?: string
   artist?: string
   album?: string
+  albumYear?: string | null
+  albumLabel?: string | null
+  albumUrl?: string | null
   spotifyUrl?: string
   coverUrl?: string | null
   appleMusicUrl?: string | null
   bandcampUrl?: string | null
   previewUrl?: string | null
   durationSec?: number | null
+}
+
+type SearchResult = {
+  id: string
+  title: string
+  artist: string
+  album: string
+  year: string
+  coverUrl: string | null
+  spotifyUrl: string
+  durationSec: number | null
 }
 
 export default function AdminPage() {
@@ -36,6 +51,8 @@ export default function AdminPage() {
   const [mood, setMood] = useState("")
   const [dek, setDek] = useState("")
   const [location, setLocation] = useState("")
+  const [artistBio, setArtistBio] = useState("")
+  const [albumBio, setAlbumBio] = useState("")
   const [meta, setMeta] = useState<Fetched | null>(null)
   const [fetching, setFetching] = useState(false)
   const [scheduledDate, setScheduledDate] = useState(() => {
@@ -55,6 +72,26 @@ export default function AdminPage() {
   const [statusFilter, setStatusFilter] = useState<"ALL" | "SCHEDULED" | "PUBLISHED" | "FAILED">("ALL")
   const [health, setHealth] = useState<any | null>(null)
   const [subs, setSubs] = useState<Submission[]>([])
+  const [sq, setSq] = useState("")
+  const [sresults, setSresults] = useState<SearchResult[]>([])
+  const [searching, setSearching] = useState(false)
+  const [colls, setColls] = useState<Record<string, string>>({})
+  const [collSaving, setCollSaving] = useState<string | null>(null)
+  const [tab, setTab] = useState<'press' | 'suggestions' | 'collections' | 'catalogue' | 'pressroom'>('press')
+
+  const TABS = [
+    { id: 'press', label: 'Press' },
+    { id: 'suggestions', label: 'Suggestions', badge: subs.length },
+    { id: 'collections', label: 'Collections' },
+    { id: 'catalogue', label: 'Catalogue', badge: releasesAll.length },
+    { id: 'pressroom', label: 'Pressroom' },
+  ] as const
+  type TabId = (typeof TABS)[number]['id']
+
+  function go(t: TabId) {
+    setTab(t)
+    if (typeof window !== 'undefined') history.replaceState(null, '', `#${t}`)
+  }
 
   function isValidSpotifyTrackUrl(url: string) {
     try {
@@ -98,6 +135,8 @@ export default function AdminPage() {
           if (a.dek && !dek) setDek(a.dek)
           if (a.location && !location) setLocation(a.location)
           if (a.notes && !description) setDescription(a.notes)
+          if (a.artistBio && !artistBio) setArtistBio(a.artistBio)
+          if (a.albumBio && !albumBio) setAlbumBio(a.albumBio)
         }
       } catch {}
     } catch {} finally {
@@ -138,7 +177,40 @@ export default function AdminPage() {
       })
     } catch {}
     setSubs((prev) => prev.filter((x) => x.id !== s.id))
+    go('press')
     window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  async function loadColls() {
+    try {
+      const res = await fetch('/api/collections')
+      const data = await res.json()
+      const map: Record<string, string> = {}
+      for (const c of data?.collections ?? []) map[c.name] = c.playlistUrl ?? ''
+      setColls(map)
+    } catch {}
+  }
+
+  async function saveColl(name: string) {
+    setCollSaving(name)
+    try {
+      const res = await fetch('/api/collections', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, playlistUrl: colls[name]?.trim() || null }),
+      })
+      if (!res.ok) alert('Failed to save playlist')
+    } catch {} finally {
+      setCollSaving(null)
+    }
+  }
+
+  function resetForm() {
+    setTitle(""); setArtist(""); setDescription(""); setSpotifyUrl("")
+    setMood(""); setDek(""); setLocation(""); setArtistBio(""); setAlbumBio("")
+    setMeta(null); setSq(""); setSresults([]); setErrors({})
+    const d = new Date()
+    setScheduledDate(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`)
   }
 
   async function dismissSubmission(s: Submission) {
@@ -152,9 +224,25 @@ export default function AdminPage() {
     setSubs((prev) => prev.filter((x) => x.id !== s.id))
   }
 
+  // debounced catalogue search — pick a result and the rest fills itself in
   useEffect(() => {
+    if (sq.trim().length < 3) { setSresults([]); return }
+    const t = setTimeout(async () => {
+      setSearching(true)
+      try {
+        const res = await fetch(`/api/spotify/search?q=${encodeURIComponent(sq)}`)
+        if (res.ok) setSresults((await res.json())?.results ?? [])
+      } catch {} finally { setSearching(false) }
+    }, 400)
+    return () => clearTimeout(t)
+  }, [sq])
+
+  useEffect(() => {
+    const h = window.location.hash.replace('#', '')
+    if (TABS.some((t) => t.id === h)) setTab(h as TabId)
     loadUpcoming()
     void loadSubs()
+    void loadColls()
     ;(async () => {
       try {
         const res = await fetch('/api/admin/health')
@@ -179,35 +267,33 @@ export default function AdminPage() {
     const [yy, mm, dd] = scheduledDate.split('-').map(Number)
     const local02 = new Date(yy, (mm || 1) - 1, dd || 1, 2, 0, 0)
     const scheduledAt = local02.toISOString()
+    const fields = {
+      title, artist, description, spotifyUrl, scheduledAt,
+      mood: mood || null,
+      dek: dek || null,
+      location: location || null,
+      artistBio: artistBio || null,
+      album: meta?.album || null,
+      albumYear: meta?.albumYear || null,
+      albumLabel: meta?.albumLabel || null,
+      albumBio: albumBio || null,
+      coverUrl: meta?.coverUrl ?? null,
+      appleMusicUrl: meta?.appleMusicUrl ?? null,
+      bandcampUrl: meta?.bandcampUrl ?? null,
+      audioPreviewUrl: meta?.previewUrl ?? null,
+      durationSec: meta?.durationSec ?? null,
+    }
     try {
       const res = await fetch('/api/schedule', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title, artist, description, spotifyUrl, scheduledAt,
-          mood: mood || undefined,
-          dek: dek || undefined,
-          location: location || undefined,
-          coverUrl: meta?.coverUrl ?? undefined,
-          appleMusicUrl: meta?.appleMusicUrl ?? undefined,
-          bandcampUrl: meta?.bandcampUrl ?? undefined,
-          audioPreviewUrl: meta?.previewUrl ?? undefined,
-          durationSec: meta?.durationSec ?? undefined,
-        }),
+        body: JSON.stringify(fields),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data?.error || 'Failed to schedule')
+      if (!res.ok) throw new Error(data?.error || 'Failed to save')
       setMessage(`Scheduled — FT-${String(data.release?.issue ?? '?').padStart(3, '0')} lands ${scheduledDate}`)
       setShowToast(true)
-      setTitle("")
-      setArtist("")
-      setDescription("")
-      setSpotifyUrl("")
-      setMood("")
-      setDek("")
-      setLocation("")
-      setMeta(null)
-      setErrors({})
+      resetForm()
       void loadUpcoming()
       setTimeout(() => setShowToast(false), 3000)
     } catch (err: any) {
@@ -233,14 +319,77 @@ export default function AdminPage() {
         <div className="rule-double mt-5" aria-hidden="true" />
       </header>
 
-      <main className="mx-auto w-full max-w-[1160px] px-5 pb-16 pt-10 sm:px-8">
-        <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+      <main className="mx-auto w-full max-w-[1160px] px-5 pb-16 pt-7 sm:px-8">
+        {/* tab bar */}
+        <nav className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line pb-4">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              className="tab"
+              data-active={tab === t.id}
+              onClick={() => go(t.id)}
+            >
+              {t.label}
+              {'badge' in t && t.badge ? (
+                <span className="ml-1.5 text-vermilion">{t.badge}</span>
+              ) : null}
+            </button>
+          ))}
+        </nav>
+
+        {tab === 'press' && (
+        <div className="grid gap-6 pt-8 lg:grid-cols-[1fr_380px]">
           {/* form */}
           <section className="card p-6 sm:p-8">
             <h1 className="font-bricolage text-[22px] font-bold uppercase tracking-[-0.02em]">Press a single</h1>
             <p className="kicker mt-2 text-[9.5px]">Paste a link — the rest fills itself in</p>
 
             <form onSubmit={submit} className="mt-6 space-y-4">
+              <div>
+                <label className="kicker mb-1.5 block text-[9px]">Search the catalogue</label>
+                <input
+                  className="field"
+                  value={sq}
+                  onChange={(e) => setSq(e.target.value)}
+                  placeholder="Title or artist — pick from the list"
+                />
+                {searching && <p className="kicker mt-1.5 text-[9px]">Searching…</p>}
+                {sresults.length > 0 && (
+                  <ul className="card mt-2 divide-y divide-line-soft overflow-hidden">
+                    {sresults.map((r) => (
+                      <li key={r.id}>
+                        <button
+                          type="button"
+                          className="flex w-full items-center gap-3 px-3 py-2 text-left transition hover:bg-card-2"
+                          onClick={() => {
+                            setSpotifyUrl(r.spotifyUrl)
+                            setSq("")
+                            setSresults([])
+                            void autofill(r.spotifyUrl)
+                          }}
+                        >
+                          {r.coverUrl ? (
+                            <img src={r.coverUrl} alt="" className="h-9 w-9 rounded-[2px] object-cover" />
+                          ) : (
+                            <span className="h-9 w-9 rounded-[2px] border border-line" />
+                          )}
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-[13px] font-medium">{r.title}</span>
+                            <span className="kicker block truncate text-[8.5px]">
+                              {r.artist}{r.album ? ` · ${r.album}` : ''}{r.year ? ` (${r.year})` : ''}
+                            </span>
+                          </span>
+                          <span className="kicker shrink-0 text-[8.5px]">
+                            {r.durationSec ? `${Math.floor(r.durationSec / 60)}:${String(r.durationSec % 60).padStart(2, '0')}` : ''}
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
               <div>
                 <label className="kicker mb-1.5 block text-[9px]">Spotify track URL</label>
                 <input
@@ -276,10 +425,23 @@ export default function AdminPage() {
                 <textarea className="field" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Dry, observant. Two sentences at most." />
               </div>
 
+              <div>
+                <label className="kicker mb-1.5 block text-[9px]">About the artist</label>
+                <textarea className="field" value={artistBio} onChange={(e) => setArtistBio(e.target.value)} placeholder="Who they are, where from, what they're known for — a short paragraph." style={{ minHeight: 84 }} />
+              </div>
+
+              <div>
+                <label className="kicker mb-1.5 block text-[9px]">About the album</label>
+                <textarea className="field" value={albumBio} onChange={(e) => setAlbumBio(e.target.value)} placeholder="What the record is, how it was made or received — a short paragraph." style={{ minHeight: 84 }} />
+              </div>
+
               <div className="grid gap-4 sm:grid-cols-3">
                 <div>
-                  <label className="kicker mb-1.5 block text-[9px]">Genre tag</label>
-                  <input className="field" value={mood} onChange={(e) => setMood(e.target.value)} placeholder="Dub Techno" />
+                  <label className="kicker mb-1.5 block text-[9px]">Collection</label>
+                  <select className="field" value={mood} onChange={(e) => setMood(e.target.value)}>
+                    <option value="">Unfiled</option>
+                    {SHELVES.map((s) => <option key={s} value={s}>{s}</option>)}
+                  </select>
                 </div>
                 <div>
                   <label className="kicker mb-1.5 block text-[9px]">Dek</label>
@@ -299,7 +461,9 @@ export default function AdminPage() {
               </div>
 
               <div className="flex items-center gap-4 pt-1">
-                <button disabled={loading} className="btn btn-primary">{loading ? 'Pressing…' : 'Press the single'}</button>
+                <button disabled={loading} className="btn btn-primary">
+                  {loading ? 'Saving…' : 'Press the single'}
+                </button>
                 {message && <span className="text-[12.5px] text-muted">{message}</span>}
               </div>
             </form>
@@ -323,9 +487,22 @@ export default function AdminPage() {
                   <p className="kicker mt-1.5 text-[9px] text-vermilion">
                     {Math.floor(meta.durationSec / 60)}:{String(meta.durationSec % 60).padStart(2, '0')}
                     {meta.album ? ` · ${meta.album}` : ''}
+                    {meta.albumYear ? ` (${meta.albumYear})` : ''}
                   </p>
                 ) : null}
+                {meta?.albumLabel && (
+                  <p className="kicker mt-1 text-[8.5px] text-faint">on {meta.albumLabel}</p>
+                )}
               </div>
+              {(spotifyUrl || meta?.appleMusicUrl || meta?.bandcampUrl) && (
+                <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 border-t border-line-soft pt-3">
+                  {spotifyUrl && <a className="u-link" href={spotifyUrl} target="_blank" rel="noopener noreferrer">Spotify ↗</a>}
+                  {meta?.appleMusicUrl && <a className="u-link" href={meta.appleMusicUrl} target="_blank" rel="noopener noreferrer">Apple Music ↗</a>}
+                  {meta?.bandcampUrl && (
+                    <a className="u-link" href={meta.bandcampUrl} target="_blank" rel="noopener noreferrer">Bandcamp ↗</a>
+                  )}
+                </div>
+              )}
               {toEmbedUrl(spotifyUrl) && (
                 <div className="mt-4 overflow-hidden rounded-md">
                   <iframe
@@ -343,9 +520,11 @@ export default function AdminPage() {
             <UpcomingList items={upcoming} />
           </div>
         </div>
+        )}
 
         {/* suggestion box */}
-        <section className="mt-12">
+        {tab === 'suggestions' && (
+        <section className="pt-8">
           <div className="flex items-baseline justify-between">
             <h2 className="font-bricolage text-[18px] font-bold uppercase tracking-[-0.02em]">The suggestion box</h2>
             <span className="kicker text-[9px]">
@@ -381,9 +560,13 @@ export default function AdminPage() {
                     {new Date(s.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}
                   </span>
                   <span className="ml-auto flex items-center gap-2">
-                    <button className="btn btn-primary !px-3 !py-1.5 text-[10px]" onClick={() => void pressSubmission(s)}>
-                      Press it
-                    </button>
+                    {s.spotifyUrl.includes('open.spotify.com/track/') ? (
+                      <button className="btn btn-primary !px-3 !py-1.5 text-[10px]" onClick={() => void pressSubmission(s)}>
+                        Press it
+                      </button>
+                    ) : (
+                      <span className="kicker text-[8.5px] text-faint">find on Spotify to press</span>
+                    )}
                     <button className="u-link text-[10px]" onClick={() => void dismissSubmission(s)}>
                       Dismiss
                     </button>
@@ -393,9 +576,11 @@ export default function AdminPage() {
             </ul>
           )}
         </section>
+        )}
 
         {/* health */}
-        <section className="mt-12">
+        {tab === 'pressroom' && (
+        <section className="pt-8">
           <div className="flex items-baseline justify-between">
             <h2 className="font-bricolage text-[18px] font-bold uppercase tracking-[-0.02em]">Pressroom</h2>
             <span className="kicker text-[9px]">Stats & configuration</span>
@@ -431,9 +616,46 @@ export default function AdminPage() {
             </div>
           </div>
         </section>
+        )}
+
+        {/* collections */}
+        {tab === 'collections' && (
+        <section className="pt-8">
+          <h2 className="font-bricolage text-[18px] font-bold uppercase tracking-[-0.02em]">Collections</h2>
+          <p className="kicker mt-2 text-[9.5px]">Link each collection to its Spotify playlist</p>
+          <div className="rule-double mt-3" aria-hidden="true" />
+          <ul className="mt-2 divide-y divide-line-soft">
+            {SHELVES.map((s) => {
+              const count = releasesAll.filter((r: any) => r.mood === s).length
+              return (
+                <li key={s} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+                  <span className="w-40 font-bricolage text-[14px] font-bold uppercase">{s}</span>
+                  <span className="kicker w-20 text-[8.5px]">{count} {count === 1 ? 'single' : 'singles'}</span>
+                  <span className="min-w-[220px] flex-1">
+                    <input
+                      className="field !py-1.5 text-[12px]"
+                      placeholder="https://open.spotify.com/playlist/…"
+                      value={colls[s] ?? ''}
+                      onChange={(e) => setColls((prev) => ({ ...prev, [s]: e.target.value }))}
+                    />
+                  </span>
+                  <button
+                    className="btn !px-3 !py-1.5 text-[9px]"
+                    disabled={collSaving === s}
+                    onClick={() => void saveColl(s)}
+                  >
+                    {collSaving === s ? 'Saving…' : 'Save'}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+        )}
 
         {/* catalogue */}
-        <section className="mt-12">
+        {tab === 'catalogue' && (
+        <section className="pt-8">
           <div className="flex items-baseline justify-between">
             <h2 className="font-bricolage text-[18px] font-bold uppercase tracking-[-0.02em]">The catalogue</h2>
             <button className="btn" onClick={() => exportCSV(filterItems(releasesAll, query, statusFilter))}>Export CSV</button>
@@ -452,6 +674,7 @@ export default function AdminPage() {
             <ReleasesTable items={filterItems(releasesAll, query, statusFilter)} onChange={loadUpcoming} />
           </div>
         </section>
+        )}
       </main>
 
       {showToast && (
@@ -496,6 +719,7 @@ function UpcomingList({ items }: { items: any[] }) {
 function ReleasesTable({ items, onChange }: { items: any[]; onChange: () => void }) {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editingLocal, setEditingLocal] = useState<string>("")
+  const [editId, setEditId] = useState<string | null>(null)
   if (!items?.length) {
     return <div className="card p-6 text-[13px] text-muted">Nothing in the catalogue yet. Press your first single above.</div>
   }
@@ -527,7 +751,8 @@ function ReleasesTable({ items, onChange }: { items: any[]; onChange: () => void
         </thead>
         <tbody>
           {[...byStatus.SCHEDULED, ...byStatus.PUBLISHED, ...byStatus.FAILED].map((r) => (
-            <tr key={r.id} className="border-b border-line-soft last:border-0">
+            <Fragment key={r.id}>
+            <tr className="border-b border-line-soft last:border-0">
               <td className="kicker px-4 py-3 text-[9px] text-faint">
                 {r.issue ? `FT-${String(r.issue).padStart(3, '0')}` : '—'}
               </td>
@@ -567,16 +792,22 @@ function ReleasesTable({ items, onChange }: { items: any[]; onChange: () => void
                       <button className="btn !px-2 !py-1 text-[8.5px]" onClick={() => setEditingId(null)}>Cancel</button>
                     </>
                   ) : (
-                    <button
-                      className="btn !px-2 !py-1 text-[8.5px]"
-                      onClick={() => {
-                        const current = r.scheduledAt ? new Date(r.scheduledAt) : new Date()
-                        const pad = (n: number) => String(n).padStart(2, '0')
-                        const local = `${current.getFullYear()}-${pad(current.getMonth() + 1)}-${pad(current.getDate())}`
-                        setEditingLocal(local)
-                        setEditingId(r.id)
-                      }}
-                    >Edit date</button>
+                    <>
+                      <button
+                        className="btn !px-2 !py-1 text-[8.5px]"
+                        onClick={() => setEditId(editId === r.id ? null : r.id)}
+                      >{editId === r.id ? 'Close' : 'Edit'}</button>
+                      <button
+                        className="btn !px-2 !py-1 text-[8.5px]"
+                        onClick={() => {
+                          const current = r.scheduledAt ? new Date(r.scheduledAt) : new Date()
+                          const pad = (n: number) => String(n).padStart(2, '0')
+                          const local = `${current.getFullYear()}-${pad(current.getMonth() + 1)}-${pad(current.getDate())}`
+                          setEditingLocal(local)
+                          setEditingId(r.id)
+                        }}
+                      >Edit date</button>
+                    </>
                   )}
                   {r.status === 'FAILED' && (
                     <button
@@ -610,6 +841,18 @@ function ReleasesTable({ items, onChange }: { items: any[]; onChange: () => void
                 </div>
               </td>
             </tr>
+            {editId === r.id && (
+              <tr className="border-b border-line-soft last:border-0">
+                <td colSpan={7} className="bg-card-2 px-4 py-5">
+                  <EditPanel
+                    r={r}
+                    onClose={() => setEditId(null)}
+                    onSaved={() => { setEditId(null); onChange() }}
+                  />
+                </td>
+              </tr>
+            )}
+            </Fragment>
           ))}
         </tbody>
       </table>
@@ -653,4 +896,163 @@ function exportCSV(items: any[]) {
 function escapeCSV(s: string) {
   const v = String(s ?? '')
   return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v
+}
+
+function EditPanel({ r, onClose, onSaved }: { r: any; onClose: () => void; onSaved: () => void }) {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  const d0 = r.scheduledAt ? new Date(r.scheduledAt) : new Date()
+  const [f, setF] = useState({
+    title: r.title ?? '',
+    artist: r.artist ?? '',
+    spotifyUrl: r.spotifyUrl ?? '',
+    appleMusicUrl: r.appleMusicUrl ?? '',
+    bandcampUrl: r.bandcampUrl ?? '',
+    description: r.description ?? '',
+    artistBio: r.artistBio ?? '',
+    albumBio: r.albumBio ?? '',
+    mood: r.mood ?? '',
+    dek: r.dek ?? '',
+    location: r.location ?? '',
+    album: r.album ?? '',
+    albumYear: r.albumYear ?? '',
+    albumLabel: r.albumLabel ?? '',
+    date: `${d0.getFullYear()}-${pad(d0.getMonth() + 1)}-${pad(d0.getDate())}`,
+  })
+  const [saving, setSaving] = useState(false)
+  const [msg, setMsg] = useState<string | null>(null)
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
+    setF((p) => ({ ...p, [k]: e.target.value }))
+
+  async function save() {
+    setSaving(true)
+    setMsg(null)
+    const [yy, mm, dd] = f.date.split('-').map(Number)
+    const iso = new Date(yy, (mm || 1) - 1, dd || 1, 2, 0, 0).toISOString()
+    const nul = (v: string) => v.trim() || null
+    try {
+      const res = await fetch(`/api/releases/${r.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: f.title.trim(),
+          artist: f.artist.trim(),
+          spotifyUrl: f.spotifyUrl.trim(),
+          appleMusicUrl: nul(f.appleMusicUrl),
+          bandcampUrl: nul(f.bandcampUrl),
+          description: nul(f.description),
+          artistBio: nul(f.artistBio),
+          albumBio: nul(f.albumBio),
+          mood: nul(f.mood),
+          dek: nul(f.dek),
+          location: nul(f.location),
+          album: nul(f.album),
+          albumYear: nul(f.albumYear),
+          albumLabel: nul(f.albumLabel),
+          scheduledAt: iso,
+          status: r.status,
+        }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data?.error || 'Failed to save')
+      onSaved()
+    } catch (e: any) {
+      setMsg(e.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const label = 'kicker mb-1.5 block text-[9px]'
+  return (
+    <div className="grid gap-4">
+      <div className="flex items-baseline justify-between">
+        <p className="kicker text-[9.5px]">
+          Editing {r.issue ? `FT-${String(r.issue).padStart(3, '0')}` : 'pressing'}
+        </p>
+        <button className="u-link text-[10px]" onClick={onClose}>Close</button>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label className={label}>Title</label>
+          <input className="field" value={f.title} onChange={set('title')} />
+        </div>
+        <div>
+          <label className={label}>Artist</label>
+          <input className="field" value={f.artist} onChange={set('artist')} />
+        </div>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div>
+          <label className={label}>Spotify URL</label>
+          <input className="field" value={f.spotifyUrl} onChange={set('spotifyUrl')} />
+        </div>
+        <div>
+          <label className={label}>Apple Music URL</label>
+          <input className="field" value={f.appleMusicUrl} onChange={set('appleMusicUrl')} placeholder="—" />
+        </div>
+        <div>
+          <label className={label}>Bandcamp URL</label>
+          <input className="field" value={f.bandcampUrl} onChange={set('bandcampUrl')} placeholder="—" />
+        </div>
+      </div>
+      <div>
+        <label className={label}>Liner notes</label>
+        <textarea className="field" value={f.description} onChange={set('description')} />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label className={label}>About the artist</label>
+          <textarea className="field" style={{ minHeight: 84 }} value={f.artistBio} onChange={set('artistBio')} />
+        </div>
+        <div>
+          <label className={label}>About the album</label>
+          <textarea className="field" style={{ minHeight: 84 }} value={f.albumBio} onChange={set('albumBio')} />
+        </div>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div>
+          <label className={label}>Collection</label>
+          <select className="field" value={f.mood} onChange={set('mood')}>
+            <option value="">Unfiled</option>
+            {SHELVES.map((s) => <option key={s} value={s}>{s}</option>)}
+          </select>
+        </div>
+        <div>
+          <label className={label}>Dek</label>
+          <input className="field" value={f.dek} onChange={set('dek')} />
+        </div>
+        <div>
+          <label className={label}>Recorded in</label>
+          <input className="field" value={f.location} onChange={set('location')} />
+        </div>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-4">
+        <div className="sm:col-span-2">
+          <label className={label}>Album</label>
+          <input className="field" value={f.album} onChange={set('album')} />
+        </div>
+        <div>
+          <label className={label}>Year</label>
+          <input className="field" value={f.albumYear} onChange={set('albumYear')} placeholder="2007" />
+        </div>
+        <div>
+          <label className={label}>Pressing date</label>
+          <input type="date" className="field" value={f.date} onChange={set('date')} />
+        </div>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-4">
+        <div className="sm:col-span-2">
+          <label className={label}>Label</label>
+          <input className="field" value={f.albumLabel} onChange={set('albumLabel')} placeholder="Hyperdub" />
+        </div>
+      </div>
+      <div className="flex items-center gap-4 pt-1">
+        <button className="btn btn-primary" disabled={saving} onClick={() => void save()}>
+          {saving ? 'Saving…' : 'Save changes'}
+        </button>
+        <button className="btn" onClick={onClose}>Cancel</button>
+        {msg && <span className="text-[12.5px] text-vermilion">{msg}</span>}
+      </div>
+    </div>
+  )
 }

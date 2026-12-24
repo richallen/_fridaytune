@@ -7,7 +7,8 @@ export async function POST(request: Request) {
     const {
       title, artist, description, spotifyUrl, scheduledAt,
       issue, mood, coverUrl, appleMusicUrl, bandcampUrl,
-      audioPreviewUrl, durationSec, dek, location, bpm, musicalKey,
+      audioPreviewUrl, durationSec, dek, location, bpm, musicalKey, artistBio,
+      album, albumYear, albumLabel, albumBio,
     } = body ?? {}
 
     if (!title || !artist || !spotifyUrl || !scheduledAt) {
@@ -42,6 +43,11 @@ export async function POST(request: Request) {
         location: location || null,
         bpm: bpm ?? null,
         musicalKey: musicalKey || null,
+        artistBio: artistBio || null,
+        album: album || null,
+        albumYear: albumYear || null,
+        albumLabel: albumLabel || null,
+        albumBio: albumBio || null,
       },
     })
 

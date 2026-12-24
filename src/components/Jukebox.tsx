@@ -1,28 +1,45 @@
 import Link from "next/link";
 import type { Edition } from "@/lib/editions";
 import StripPlayButton from "@/components/StripPlayButton";
+import SurpriseButton from "@/components/SurpriseButton";
 
 export default function Jukebox({
   editions,
-  basePath = "/",
   title = "The Archives",
   deckId,
+  bare = false,
 }: {
   editions: Edition[];
-  basePath?: string;
   title?: string;
   deckId?: string;
+  /** Strips only — the page supplies its own heading. */
+  bare?: boolean;
 }) {
   return (
-    <section id="archive">
+    <section id={bare ? undefined : "archive"}>
+      {!bare && (
       <div className="mb-5 flex items-baseline justify-between">
         <h2 className="font-bricolage text-[22px] font-bold uppercase tracking-[-0.02em]">
           {title}
         </h2>
-        <span className="kicker">
-          {editions.length} {editions.length === 1 ? "single" : "singles"}
+        <span className="flex items-baseline gap-5">
+          <SurpriseButton
+            tracks={editions
+              .filter((e) => e.previewUrl)
+              .map((e) => ({
+                id: e.id,
+                src: e.previewUrl!,
+                title: e.title,
+                artist: e.artist,
+                catalogue: e.catalogue,
+              }))}
+          />
+          <span className="kicker">
+            {editions.length} {editions.length === 1 ? "single" : "singles"}
+          </span>
         </span>
       </div>
+      )}
 
       <div className="space-y-2">
         {editions.map((e) => (
@@ -41,7 +58,7 @@ export default function Jukebox({
               }
             />
             <Link
-              href={`${basePath}?e=${e.issue ?? e.id}`}
+              href={`/singles/${e.issue ?? e.id}`}
               className="flex min-w-0 flex-1 items-center gap-5"
             >
               <span
