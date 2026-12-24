@@ -108,7 +108,7 @@ export default async function SinglePage({ params }: Params) {
               <p className="kicker mb-3">The full record · via Spotify</p>
               <iframe
                 src={embedUrl}
-                className="w-full rounded-[2px] border-0"
+                className="w-full rounded-[12px] border-0"
                 height="152"
                 allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
                 loading="lazy"

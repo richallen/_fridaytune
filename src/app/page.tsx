@@ -92,7 +92,7 @@ export default async function Home({
             <div className="mx-auto mt-6 w-full max-w-[1060px]">
               <iframe
                 src={toEmbedUrl(featured.spotifyUrl) as string}
-                className="w-full rounded-[2px] border-0"
+                className="w-full rounded-[12px] border-0"
                 height="152"
                 allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
                 loading="lazy"
