@@ -8,14 +8,25 @@ datasource db {
 }
 
 model Release {
-  id           String        @id @default(cuid())
-  title        String
-  artist       String        @default("")
-  description  String?
-  spotifyUrl   String
-  scheduledAt  DateTime
-  publishedAt  DateTime?
-  status       String        @default("SCHEDULED")
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  id              String        @id @default(cuid())
+  title           String
+  artist          String        @default("")
+  description     String?
+  spotifyUrl      String
+  appleMusicUrl   String?
+  bandcampUrl     String?
+  audioPreviewUrl String?
+  coverUrl        String?
+  issue           Int?
+  mood            String?
+  bpm             Int?
+  musicalKey      String?
+  durationSec     Int?
+  location        String?
+  dek             String?
+  scheduledAt     DateTime
+  publishedAt     DateTime?
+  status          String        @default("SCHEDULED")
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
 }

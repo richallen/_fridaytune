@@ -1,26 +1,316 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* ---- palettes ---- */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --canvas: #f3efe7;
+  --card: #faf8f3;
+  --card-2: #f0ebe0;
+  --ink: #131311;
+  --body: #45403a;
+  --muted: #625e56;
+  --faint: #8a8477;
+  --line: rgba(19, 19, 17, 0.14);
+  --line-soft: rgba(19, 19, 17, 0.08);
+  --accent: #c93b2b;
+  --accent-2: #d69432;
+  --cobalt: #1f46c2;
+  --sage: #2d4c3e;
+  --frame: #fdfcf8;
+  --label: #26408f;
+  --label-ink: #f3efe7;
+  --label-muted: rgba(243, 239, 231, 0.62);
+  --label-line: rgba(243, 239, 231, 0.28);
+  --grain-opacity: 0.045;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --canvas: #11110f;
+  --card: #181815;
+  --card-2: #1d1d1a;
+  --ink: #faf8f3;
+  --body: #c9c4b8;
+  --muted: #97917f;
+  --faint: #625e56;
+  --line: rgba(250, 248, 243, 0.13);
+  --line-soft: rgba(250, 248, 243, 0.08);
+  --accent: #c93b2b;
+  --accent-2: #d69432;
+  --cobalt: #7e93ec;
+  --sage: #7fa895;
+  --frame: #f3efe7;
+  --label: #2d4aa8;
+  --label-ink: #f3efe7;
+  --label-muted: rgba(243, 239, 231, 0.62);
+  --label-line: rgba(243, 239, 231, 0.26);
+  --grain-opacity: 0.055;
+  color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-canvas: var(--canvas);
+  --color-card: var(--card);
+  --color-card-2: var(--card-2);
+  --color-ink: var(--ink);
+  --color-body: var(--body);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-vermilion: var(--accent);
+  --color-ochre: var(--accent-2);
+  --color-cobalt: var(--cobalt);
+  --color-sage: var(--sage);
+  --color-frame: var(--frame);
+
+  --font-bricolage: var(--next-bricolage), "Arial Black", sans-serif;
+  --font-instrument: var(--next-instrument), Georgia, serif;
+  --font-jakarta: var(--next-jakarta), "Helvetica Neue", sans-serif;
+  --font-jetbrains: var(--next-jetbrains), "SF Mono", monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--canvas);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  color: var(--ink);
+  font-family: var(--font-jakarta);
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(214, 148, 50, 0.06), transparent 55%),
+    var(--canvas);
+  min-height: 100vh;
+  transition: background-color 240ms ease, color 240ms ease;
+}
+
+/* Warm paper grain across the whole canvas */
+body::before {
+  content: "";
+  position: fixed;
+  inset: -50%;
+  z-index: 70;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+  opacity: var(--grain-opacity);
+  mix-blend-mode: overlay;
+}
+
+::selection {
+  background: var(--accent);
+  color: #faf8f3;
+}
+
+/* ---- type & rules ---- */
+
+.kicker {
+  font-family: var(--font-jetbrains);
+  text-transform: uppercase;
+  font-size: 10.5px;
+  letter-spacing: 0.19em;
+  color: var(--muted);
+}
+
+/* double hairline — the classic record-label rule */
+.rule-double {
+  border-top: 1px solid var(--line);
+  position: relative;
+}
+.rule-double::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--line);
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+/* the label card — cobalt stock, cream ink, like a Blue Note 45.
+   Scoped overrides so every element inside speaks the label's palette. */
+.label-card {
+  --ink: var(--label-ink);
+  --body: var(--label-ink);
+  --muted: var(--label-muted);
+  --faint: var(--label-muted);
+  --line: var(--label-line);
+  --line-soft: var(--label-line);
+  background: var(--label);
+  color: var(--label-ink);
+  border-color: color-mix(in srgb, var(--label) 70%, black);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.18) inset,
+    0 24px 60px -24px rgba(19, 19, 17, 0.45);
+}
+.label-card .u-link:hover {
+  color: var(--accent-2);
+  text-decoration-color: var(--accent-2);
+}
+.label-card .stream-pill {
+  background: var(--label-ink);
+  border-color: var(--label-ink);
+  color: var(--label);
+}
+.label-card .stream-pill:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #faf8f3;
+}
+.label-card .text-ink {
+  color: var(--label-ink);
+}
+.label-card .text-cobalt {
+  color: var(--accent-2);
+}
+.label-card .text-vermilion {
+  color: var(--accent-2);
+}
+
+/* mono text links — SPOTIFY ↗ */
+.u-link {
+  font-family: var(--font-jetbrains);
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 4px;
+  transition: text-decoration-color 160ms ease, color 160ms ease;
+}
+.u-link:hover {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
+}
+
+/* genre tabs — quiet mono, not chips */
+.tab {
+  font-family: var(--font-jetbrains);
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: var(--muted);
+  padding: 4px 2px;
+  border-bottom: 1.5px solid transparent;
+  transition: color 160ms ease, border-color 160ms ease;
+}
+.tab:hover {
+  color: var(--ink);
+}
+.tab[data-active="true"] {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+/* the preview pill — the one filled element on the page */
+.stream-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-jetbrains);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--canvas);
+  background: var(--ink);
+  border: 1px solid var(--ink);
+  border-radius: 9999px;
+  padding: 8px 15px;
+  transition: background 160ms ease, color 160ms ease;
+}
+.stream-pill:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #faf8f3;
+}
+
+/* form fields — press office */
+.field {
+  width: 100%;
+  background: var(--canvas);
+  border: 1.5px solid color-mix(in srgb, var(--ink) 28%, transparent);
+  border-radius: 6px;
+  padding: 9px 12px;
+  font-size: 13.5px;
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(19, 19, 17, 0.07) inset;
+  transition: border-color 160ms ease;
+}
+.field::placeholder {
+  color: var(--faint);
+}
+.field:focus {
+  outline: none;
+  border-color: var(--cobalt);
+}
+textarea.field {
+  resize: vertical;
+  min-height: 90px;
+}
+select.field {
+  appearance: none;
+}
+
+.status-chip {
+  font-family: var(--font-jetbrains);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  border-radius: 9999px;
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+}
+.status-chip[data-s="PUBLISHED"] { color: var(--sage); border-color: var(--sage); }
+.status-chip[data-s="SCHEDULED"] { color: var(--cobalt); border-color: var(--cobalt); }
+.status-chip[data-s="FAILED"] { color: var(--accent); border-color: var(--accent); }
+
+.btn {
+  font-family: var(--font-jetbrains);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px 14px;
+  color: var(--ink);
+  background: var(--card);
+  transition: border-color 160ms ease, color 160ms ease;
+}
+.btn:hover { border-color: var(--muted); }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.btn-primary {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--canvas);
+}
+.btn-primary:hover { background: var(--accent); border-color: var(--accent); color: #faf8f3; }
+.btn-danger { color: var(--accent); }
+.btn-danger:hover { border-color: var(--accent); }
+
+/* jukebox title strips */
+.strip {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--card);
+  padding: 13px 18px;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+.strip:hover {
+  border-color: var(--muted);
+  background: var(--card-2);
+}
+.strip[data-on-deck="true"] {
+  border-left: 2.5px solid var(--accent);
+  border-color: var(--line);
+  border-left-color: var(--accent);
 }
