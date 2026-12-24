@@ -344,6 +344,15 @@ export default function AdminPage() {
           <div className="flex items-center gap-4">
             <span className="kicker text-[9.5px]">Press office</span>
             <a className="u-link" href={PLAYLIST_URL} target="_blank" rel="noopener noreferrer">Playlist ↗</a>
+            <button
+              className="u-link"
+              onClick={async () => {
+                await fetch('/api/admin/logout', { method: 'POST' })
+                window.location.href = '/admin/login'
+              }}
+            >
+              Log out
+            </button>
           </div>
         </div>
         <div className="rule-double mt-5" aria-hidden="true" />
