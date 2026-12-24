@@ -13,7 +13,7 @@ import SingleLabel from "@/components/SingleLabel";
 import Jukebox from "@/components/Jukebox";
 import Pager from "@/components/Pager";
 import PlayerBoot from "@/components/PlayerBoot";
-import { PLAYLIST_URL } from "@/lib/spotify";
+import { PLAYLIST_URL, toEmbedUrl } from "@/lib/spotify";
 
 // New editions land via the Friday-morning cron; revalidation keeps the
 // homepage fresh without a rebuild.
@@ -88,6 +88,18 @@ export default async function Home({
         <div className="mx-auto flex w-full max-w-[1160px] flex-1 flex-col justify-center px-5 pt-8 sm:px-8">
           <p className="kicker mb-4 text-center">This week&rsquo;s tune</p>
           <SingleLabel edition={featured} />
+          {featured.spotifyUrl && toEmbedUrl(featured.spotifyUrl) && (
+            <div className="mx-auto mt-6 w-full max-w-[1060px]">
+              <iframe
+                src={toEmbedUrl(featured.spotifyUrl) as string}
+                className="w-full rounded-[2px] border-0"
+                height="152"
+                allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                loading="lazy"
+                title={`Listen to “${featured.title}” on Spotify`}
+              />
+            </div>
+          )}
           <p className="mt-6 text-center">
             <Link
               href={`/singles/${featured.issue ?? featured.id}`}
@@ -129,6 +141,7 @@ export default async function Home({
               deckId={featured.id}
               total={editions.length}
               surprisePool={editions}
+              searchable
             />
           </div>
           <Pager page={current} total={editions.length} perPage={PER_PAGE} />

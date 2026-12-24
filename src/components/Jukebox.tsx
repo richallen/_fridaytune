@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
 import type { Edition } from "@/lib/editions";
 import StripPlayButton from "@/components/StripPlayButton";
@@ -10,6 +13,7 @@ export default function Jukebox({
   bare = false,
   total,
   surprisePool,
+  searchable = false,
 }: {
   editions: Edition[];
   title?: string;
@@ -18,11 +22,23 @@ export default function Jukebox({
   bare?: boolean;
   /** Catalogue-wide count for the header when `editions` is a page slice. */
   total?: number;
-  /** Full catalogue for the surprise button when `editions` is a page slice. */
+  /** Full catalogue for the surprise button and search when `editions` is a page slice. */
   surprisePool?: Edition[];
+  /** Show a filter box — searches the whole pool, ignoring pagination. */
+  searchable?: boolean;
 }) {
+  const [q, setQ] = useState("");
   const pool = surprisePool ?? editions;
   const count = total ?? pool.length;
+  const query = q.trim().toLowerCase();
+  const list = query
+    ? pool.filter((e) =>
+        [e.title, e.artist, e.catalogue, e.genre ?? ""]
+          .join(" ")
+          .toLowerCase()
+          .includes(query),
+      )
+    : editions;
   return (
     <section id={bare ? undefined : "archive"}>
       {!bare && (
@@ -32,15 +48,7 @@ export default function Jukebox({
         </h2>
         <span className="flex items-baseline gap-5">
           <SurpriseButton
-            tracks={pool
-              .filter((e) => e.previewUrl)
-              .map((e) => ({
-                id: e.id,
-                src: e.previewUrl!,
-                title: e.title,
-                artist: e.artist,
-                catalogue: e.catalogue,
-              }))}
+            hrefs={pool.map((e) => `/singles/${e.issue ?? e.id}`)}
           />
           <span className="kicker">
             {count} {count === 1 ? "single" : "singles"}
@@ -49,8 +57,25 @@ export default function Jukebox({
       </div>
       )}
 
+      {searchable && (
+        <div className="mb-4 flex items-center gap-3">
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            className="field w-full max-w-[340px]"
+            placeholder="Search title, artist, FT-042…"
+            aria-label="Search the catalogue"
+          />
+          {query && (
+            <span className="kicker shrink-0">
+              {list.length} {list.length === 1 ? "match" : "matches"}
+            </span>
+          )}
+        </div>
+      )}
+
       <div className="space-y-2">
-        {editions.map((e) => (
+        {list.map((e) => (
           <div key={e.id} className="strip group" data-on-deck={e.id === deckId}>
             <StripPlayButton
               track={
@@ -118,6 +143,11 @@ export default function Jukebox({
             </Link>
           </div>
         ))}
+        {query && list.length === 0 && (
+          <p className="kicker py-6 text-center">
+            Nothing in the crates matches “{q.trim()}”.
+          </p>
+        )}
       </div>
     </section>
   );

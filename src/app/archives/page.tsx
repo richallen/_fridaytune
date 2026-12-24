@@ -38,6 +38,7 @@ export default async function ArchivesPage({
             title="Every tune"
             total={editions.length}
             surprisePool={editions}
+            searchable
           />
         </div>
         <Pager page={current} total={editions.length} perPage={PER_PAGE} basePath="/archives" />

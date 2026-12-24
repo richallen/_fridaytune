@@ -3,10 +3,12 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getEditions } from "@/lib/editions";
+import { toEmbedUrl } from "@/lib/spotify";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import SingleLabel from "@/components/SingleLabel";
 import PlayerBoot from "@/components/PlayerBoot";
+import CopyLink from "@/components/CopyLink";
 
 export const revalidate = 300;
 
@@ -45,6 +47,7 @@ export default async function SinglePage({ params }: Params) {
   const newer = idx > 0 ? editions[idx - 1] : null;
   const older = idx >= 0 && idx < editions.length - 1 ? editions[idx + 1] : null;
   const hasAbout = !!(edition.artistBio || edition.albumBio || edition.album);
+  const embedUrl = edition.spotifyUrl ? toEmbedUrl(edition.spotifyUrl) : null;
 
   return (
     <div className="min-h-screen">
@@ -99,6 +102,20 @@ export default async function SinglePage({ params }: Params) {
           ) : (
             <SingleLabel edition={edition} />
           )}
+
+          {embedUrl && (
+            <div className="mx-auto mt-8 w-full max-w-[1060px]">
+              <p className="kicker mb-3">The full record · via Spotify</p>
+              <iframe
+                src={embedUrl}
+                className="w-full rounded-[2px] border-0"
+                height="152"
+                allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                loading="lazy"
+                title={`Listen to “${edition.title}” on Spotify`}
+              />
+            </div>
+          )}
         </div>
       </div>
       <main className="mx-auto w-full max-w-[1160px] px-5 pb-8 pt-10 sm:px-8">
@@ -137,6 +154,7 @@ export default async function SinglePage({ params }: Params) {
           ) : (
             <span />
           )}
+          <CopyLink />
           {newer ? (
             <Link
               href={`/singles/${newer.issue ?? newer.id}`}
