@@ -720,6 +720,7 @@ function ReleasesTable({ items, onChange }: { items: any[]; onChange: () => void
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editingLocal, setEditingLocal] = useState<string>("")
   const [editId, setEditId] = useState<string | null>(null)
+  const [page, setPage] = useState(1)
   if (!items?.length) {
     return <div className="card p-6 text-[13px] text-muted">Nothing in the catalogue yet. Press your first single above.</div>
   }
@@ -734,6 +735,12 @@ function ReleasesTable({ items, onChange }: { items: any[]; onChange: () => void
       .filter((r) => r.status === 'FAILED')
       .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()),
   } as const
+
+  const PER_PAGE = 20
+  const sorted = [...byStatus.SCHEDULED, ...byStatus.PUBLISHED, ...byStatus.FAILED]
+  const pages = Math.max(1, Math.ceil(sorted.length / PER_PAGE))
+  const current = Math.min(page, pages)
+  const slice = sorted.slice((current - 1) * PER_PAGE, current * PER_PAGE)
 
   return (
     <div className="card overflow-x-auto">
@@ -750,7 +757,7 @@ function ReleasesTable({ items, onChange }: { items: any[]; onChange: () => void
           </tr>
         </thead>
         <tbody>
-          {[...byStatus.SCHEDULED, ...byStatus.PUBLISHED, ...byStatus.FAILED].map((r) => (
+          {slice.map((r) => (
             <Fragment key={r.id}>
             <tr className="border-b border-line-soft last:border-0">
               <td className="kicker px-4 py-3 text-[9px] text-faint">
@@ -856,6 +863,35 @@ function ReleasesTable({ items, onChange }: { items: any[]; onChange: () => void
           ))}
         </tbody>
       </table>
+      {pages > 1 && (
+        <div className="flex items-center justify-center gap-6 border-t border-line px-4 py-3">
+          <span className="w-16 text-left">
+            {current > 1 && (
+              <button className="u-link" onClick={() => setPage(current - 1)}>← Prev</button>
+            )}
+          </span>
+          <span className="kicker flex items-center gap-3 text-[10px]">
+            {Array.from({ length: pages }, (_, i) => i + 1).map((p) =>
+              p === current ? (
+                <span key={p} className="text-vermilion">{String(p).padStart(2, '0')}</span>
+              ) : (
+                <button
+                  key={p}
+                  className="text-faint transition-colors hover:text-ink"
+                  onClick={() => setPage(p)}
+                >
+                  {String(p).padStart(2, '0')}
+                </button>
+              )
+            )}
+          </span>
+          <span className="w-16 text-right">
+            {current < pages && (
+              <button className="u-link" onClick={() => setPage(current + 1)}>Next →</button>
+            )}
+          </span>
+        </div>
+      )}
     </div>
   )
 }

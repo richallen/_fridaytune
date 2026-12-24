@@ -1,6 +1,11 @@
 {
   "crons": [
     {
+      "path": "/api/cron/draw",
+      "schedule": "30 11 * * 5"
+    }
+    ,
+    {
       "path": "/api/cron/publish",
       "schedule": "0 12 * * 5"
     }

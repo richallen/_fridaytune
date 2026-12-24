@@ -11,6 +11,7 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import SingleLabel from "@/components/SingleLabel";
 import Jukebox from "@/components/Jukebox";
+import Pager from "@/components/Pager";
 import PlayerBoot from "@/components/PlayerBoot";
 import { PLAYLIST_URL } from "@/lib/spotify";
 
@@ -50,6 +51,7 @@ export default async function Home({
 }) {
   const params = await searchParams;
   const sel = typeof params.e === "string" ? params.e : null;
+  const page = Math.max(1, parseInt(typeof params.page === "string" ? params.page : "1") || 1);
 
   const editions = await getEditions();
   // legacy deep links — singles live at /singles/<issue> now
@@ -71,7 +73,10 @@ export default async function Home({
     );
   }
 
-  const rack = editions;
+  const PER_PAGE = 24;
+  const pages = Math.max(1, Math.ceil(editions.length / PER_PAGE));
+  const current = Math.min(page, pages);
+  const rack = editions.slice((current - 1) * PER_PAGE, current * PER_PAGE);
 
   return (
     <div className="min-h-screen">
@@ -119,8 +124,14 @@ export default async function Home({
 
         <div className="mx-auto mt-16 max-w-[880px]">
           <div>
-            <Jukebox editions={rack} deckId={featured.id} />
+            <Jukebox
+              editions={rack}
+              deckId={featured.id}
+              total={editions.length}
+              surprisePool={editions}
+            />
           </div>
+          <Pager page={current} total={editions.length} perPage={PER_PAGE} />
           <p className="mt-6 text-center">
             <a
               href={PLAYLIST_URL}

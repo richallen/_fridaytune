@@ -8,13 +8,21 @@ export default function Jukebox({
   title = "The Archives",
   deckId,
   bare = false,
+  total,
+  surprisePool,
 }: {
   editions: Edition[];
   title?: string;
   deckId?: string;
   /** Strips only — the page supplies its own heading. */
   bare?: boolean;
+  /** Catalogue-wide count for the header when `editions` is a page slice. */
+  total?: number;
+  /** Full catalogue for the surprise button when `editions` is a page slice. */
+  surprisePool?: Edition[];
 }) {
+  const pool = surprisePool ?? editions;
+  const count = total ?? pool.length;
   return (
     <section id={bare ? undefined : "archive"}>
       {!bare && (
@@ -24,7 +32,7 @@ export default function Jukebox({
         </h2>
         <span className="flex items-baseline gap-5">
           <SurpriseButton
-            tracks={editions
+            tracks={pool
               .filter((e) => e.previewUrl)
               .map((e) => ({
                 id: e.id,
@@ -35,7 +43,7 @@ export default function Jukebox({
               }))}
           />
           <span className="kicker">
-            {editions.length} {editions.length === 1 ? "single" : "singles"}
+            {count} {count === 1 ? "single" : "singles"}
           </span>
         </span>
       </div>
@@ -61,12 +69,21 @@ export default function Jukebox({
               href={`/singles/${e.issue ?? e.id}`}
               className="flex min-w-0 flex-1 items-center gap-5"
             >
-              <span
-                aria-hidden="true"
-                className="h-3.5 w-3.5 shrink-0 rounded-[1px]"
-                style={{ background: e.press }}
-                title={`${e.catalogue} stock`}
-              />
+              {e.coverUrl ? (
+                <img
+                  src={e.coverUrl}
+                  alt=""
+                  loading="lazy"
+                  className="h-8 w-8 shrink-0 rounded-[2px] border border-line object-cover"
+                />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="h-8 w-8 shrink-0 rounded-[2px]"
+                  style={{ background: e.press }}
+                  title={`${e.catalogue} stock`}
+                />
+              )}
               <span className="kicker w-[62px] shrink-0 text-faint group-hover:text-vermilion">
                 {e.catalogue}
               </span>
