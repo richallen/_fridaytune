@@ -81,12 +81,16 @@ export default function AdminPage() {
   const [searching, setSearching] = useState(false)
   const [colls, setColls] = useState<Record<string, string>>({})
   const [collSaving, setCollSaving] = useState<string | null>(null)
-  const [tab, setTab] = useState<'press' | 'suggestions' | 'collections' | 'catalogue' | 'pressroom'>('press')
+  const [subscribers, setSubscribers] = useState<any[]>([])
+  const [newSubEmail, setNewSubEmail] = useState('')
+  const [subSaving, setSubSaving] = useState(false)
+  const [tab, setTab] = useState<'press' | 'suggestions' | 'collections' | 'subscribers' | 'catalogue' | 'pressroom'>('press')
 
   const TABS = [
     { id: 'press', label: 'Press' },
     { id: 'suggestions', label: 'Suggestions', badge: subs.length },
     { id: 'collections', label: 'Collections' },
+    { id: 'subscribers', label: 'Subscribers', badge: subscribers.filter((s) => s.active).length },
     { id: 'catalogue', label: 'Catalogue', badge: releasesAll.length },
     { id: 'pressroom', label: 'Pressroom' },
   ] as const
@@ -195,6 +199,39 @@ export default function AdminPage() {
     } catch {}
   }
 
+  async function loadSubscribers() {
+    try {
+      const res = await fetch('/api/admin/subscribers')
+      const data = await res.json()
+      setSubscribers(data?.subscribers ?? [])
+    } catch {}
+  }
+
+  async function addSubscriber() {
+    const email = newSubEmail.trim()
+    if (!email) return
+    setSubSaving(true)
+    try {
+      const res = await fetch('/api/admin/subscribers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      })
+      if (!res.ok) { alert('Not a valid address'); return }
+      setNewSubEmail('')
+      await loadSubscribers()
+    } catch {} finally {
+      setSubSaving(false)
+    }
+  }
+
+  async function removeSubscriber(id: string) {
+    try {
+      await fetch(`/api/admin/subscribers/${id}`, { method: 'DELETE' })
+      setSubscribers((prev) => prev.filter((s) => s.id !== id))
+    } catch {}
+  }
+
   async function saveColl(name: string) {
     setCollSaving(name)
     try {
@@ -247,6 +284,7 @@ export default function AdminPage() {
     loadUpcoming()
     void loadSubs()
     void loadColls()
+    void loadSubscribers()
     ;(async () => {
       try {
         const res = await fetch('/api/admin/health')
@@ -679,6 +717,14 @@ export default function AdminPage() {
                 </li>
               </ul>
             </div>
+            <div className="card p-4">
+              <p className="kicker text-[9px]">Newsletter</p>
+              <ul className="mt-2 space-y-1 text-[12px] text-body">
+                <li>Subscribers — {health?.counts?.subscribers ?? '—'}</li>
+                <li>Resend key — {health?.env?.hasResendKey ? 'set' : 'missing'}</li>
+                <li>Weekly send — {health?.env?.hasResendKey ? 'on' : 'off'}</li>
+              </ul>
+            </div>
           </div>
 
           {/* the Friday draw */}
@@ -773,6 +819,47 @@ export default function AdminPage() {
                 </li>
               )
             })}
+          </ul>
+        </section>
+        )}
+
+        {/* subscribers */}
+        {tab === 'subscribers' && (
+        <section className="pt-8">
+          <h2 className="font-bricolage text-[18px] font-bold uppercase tracking-[-0.02em]">Subscribers</h2>
+          <p className="kicker mt-2 text-[9.5px]">The weekly email list — {subscribers.filter((s) => s.active).length} on it</p>
+          <div className="rule-double mt-3" aria-hidden="true" />
+          <div className="mt-4 flex gap-2">
+            <input
+              type="email"
+              className="field max-w-[300px]"
+              placeholder="add someone — you@somewhere.com"
+              value={newSubEmail}
+              onChange={(e) => setNewSubEmail(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') void addSubscriber() }}
+            />
+            <button className="btn" disabled={subSaving} onClick={() => void addSubscriber()}>
+              {subSaving ? 'Adding…' : 'Add'}
+            </button>
+          </div>
+          <ul className="mt-2 divide-y divide-line-soft">
+            {subscribers.map((s) => (
+              <li key={s.id} className="flex items-center gap-4 py-2.5">
+                <span className="min-w-0 flex-1 truncate text-[13px] text-ink">{s.email}</span>
+                <span className="kicker text-[8.5px]">
+                  {new Date(s.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                </span>
+                <span className={`kicker w-16 text-[8.5px] ${s.active ? 'text-ink' : 'text-faint'}`}>
+                  {s.active ? 'active' : 'off'}
+                </span>
+                <button className="btn btn-danger !px-3 !py-1 text-[9px]" onClick={() => void removeSubscriber(s.id)}>
+                  Remove
+                </button>
+              </li>
+            ))}
+            {subscribers.length === 0 && (
+              <li className="kicker py-6 text-center text-[9.5px]">Nobody on the list yet — the signup sits in the footer.</li>
+            )}
           </ul>
         </section>
         )}

@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma'
 import { publishToYouTube } from '@/lib/publisher/youtube'
 import { publishToInstagram } from '@/lib/publisher/instagram'
 import { addTrackToPlaylist, getTrackId } from '@/lib/spotify'
+import { sendNewsletter } from '@/lib/newsletter'
 
 /** Take a release live: fan out to the publishers, mark PUBLISHED, and
  *  best-effort add it to the Spotify playlist. Throws before the status
@@ -35,6 +36,14 @@ export async function publishRelease(r: {
 
   const trackId = getTrackId(r.spotifyUrl)
   if (trackId) addTrackToPlaylist(trackId).catch(() => {})
+
+  // Weekly dispatch — awaited so the function lives long enough to send,
+  // caught so email trouble never fails a pressing.
+  try {
+    await sendNewsletter(updated)
+  } catch (e) {
+    console.error('newsletter send failed', e)
+  }
 
   return updated
 }

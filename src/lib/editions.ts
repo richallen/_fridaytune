@@ -81,7 +81,7 @@ export const SHELF_ABOUT: Record<string, string> = {
 export const SHELF_PLAYLISTS: Record<string, string | undefined> = {};
 
 /** The sleeve stock colours — one per pressing, in catalogue order. */
-const PRESS_COLOURS = [
+export const PRESS_COLOURS = [
   "#2d4a8f", // cobalt
   "#a83a2c", // vermilion
   "#3a5a48", // sage

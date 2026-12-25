@@ -53,6 +53,14 @@ model Submission {
   createdAt  DateTime @default(now())
 }
 
+model Subscriber {
+  id         String   @id @default(cuid())
+  email      String   @unique
+  active     Boolean  @default(true)
+  unsubToken String   @unique @default(cuid())
+  createdAt  DateTime @default(now())
+}
+
 model Event {
   id        String   @id @default(cuid())
   type      String   // 'view' | 'play' | 'click'
