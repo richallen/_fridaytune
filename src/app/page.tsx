@@ -87,7 +87,7 @@ export default async function Home({
         <SiteHeader />
         <div className="mx-auto flex w-full max-w-[1160px] flex-1 flex-col justify-center px-5 pt-8 sm:px-8">
           <p className="kicker mb-4 text-center">This week&rsquo;s tune</p>
-          <SingleLabel edition={featured} />
+          <SingleLabel edition={featured} hero />
           {featured.spotifyUrl && toEmbedUrl(featured.spotifyUrl) && (
             <div className="mx-auto mt-6 w-full max-w-[1060px]">
               <iframe

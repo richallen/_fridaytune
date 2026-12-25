@@ -32,7 +32,7 @@ export default function AdminLogin() {
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-[380px] flex-col items-center justify-center px-6">
       <Link href="/" className="text-ink transition-colors hover:text-cobalt">
-        <LogoMark size={14} />
+        <LogoMark />
       </Link>
       <p className="kicker mt-6 text-[9.5px]">Press office</p>
       <form onSubmit={submit} className="card mt-6 w-full space-y-4 p-6">

@@ -3,6 +3,7 @@ import {
   Bricolage_Grotesque,
   Plus_Jakarta_Sans,
   JetBrains_Mono,
+  Inter_Tight,
 } from "next/font/google";
 import "./globals.css";
 import { PlayerProvider } from "@/components/Player";
@@ -24,6 +25,12 @@ const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
 });
 
+const interTight = Inter_Tight({
+  variable: "--next-inter-tight",
+  subsets: ["latin"],
+  weight: "900",
+});
+
 export const metadata: Metadata = {
   title: "Friday Tune — The Weekly Sound Companion",
   description:
@@ -38,7 +45,7 @@ export default function RootLayout({
   return (
     <html lang="en-GB" suppressHydrationWarning>
       <body
-        className={`${bricolage.variable} ${jakarta.variable} ${jetbrains.variable} antialiased`}
+        className={`${bricolage.variable} ${jakarta.variable} ${jetbrains.variable} ${interTight.variable} antialiased`}
       >
         <script
           dangerouslySetInnerHTML={{

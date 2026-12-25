@@ -2,7 +2,7 @@ import SubscribeForm from "@/components/SubscribeForm";
 
 export default function SiteFooter() {
   return (
-    <footer className="mx-auto w-full max-w-[1160px] px-5 pb-10 sm:px-8">
+    <footer className="mx-auto w-full max-w-[1160px] px-5 pb-10 sm:px-8 print:hidden">
       <div className="mx-auto mt-14 flex max-w-[560px] flex-col items-center gap-3 text-center">
         <p className="kicker">The tune by email</p>
         <p className="text-[14px] leading-[1.7] text-muted">

@@ -3,10 +3,19 @@
 import { Fragment, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { toEmbedUrl } from '@/lib/spotify'
-import { SHELVES } from '@/lib/editions'
+import { SHELVES, SHELF_COLOURS, PRESS_COLOURS } from '@/lib/editions'
 import LogoMark from '@/components/LogoMark'
 
 const PLAYLIST_URL = 'https://open.spotify.com/playlist/6LEOCLuY9RHwaiPuAxXCm0?si=5e45b4e671424bd5'
+
+const PRODUCT_IDEAS: { name: string; line: string; spec: string }[] = [
+  { name: 'The riso print', line: 'A favourite pressing card reprinted at A3 in two-colour riso, on the stock it was pressed on.', spec: 'A3 · two-colour riso · uncoated 240gsm' },
+  { name: 'The slipmat', line: 'The ft monogram in cream on orange felt — for the turntable the tunes get played on.', spec: 'Felt · 295mm · 16oz' },
+  { name: 'Vinyl dividers', line: 'Shelf tabs carrying the eight collections, letterpressed on coloured stock.', spec: '8 tabs · letterpress · press-stock colours' },
+  { name: 'The tote', line: 'Natural canvas, ft block in orange. Fits fourteen records, verified empirically.', spec: '12oz canvas · screen print' },
+  { name: 'Sticker sheet', line: 'The wordmark, the icon and all six press stocks as a die-cut sheet.', spec: 'A6 · vinyl · matte laminate' },
+  { name: 'A patron pressing', line: "Back a week's pressing and your name goes on the card — 'pressed for NAME'.", spec: 'Per pressing · name on the sleeve' },
+]
 
 type Submission = {
   id: string
@@ -84,7 +93,7 @@ export default function AdminPage() {
   const [subscribers, setSubscribers] = useState<any[]>([])
   const [newSubEmail, setNewSubEmail] = useState('')
   const [subSaving, setSubSaving] = useState(false)
-  const [tab, setTab] = useState<'press' | 'suggestions' | 'collections' | 'subscribers' | 'catalogue' | 'pressroom'>('press')
+  const [tab, setTab] = useState<'press' | 'suggestions' | 'collections' | 'subscribers' | 'catalogue' | 'pressroom' | 'brand'>('press')
 
   const TABS = [
     { id: 'press', label: 'Press' },
@@ -93,7 +102,16 @@ export default function AdminPage() {
     { id: 'subscribers', label: 'Subscribers', badge: subscribers.filter((s) => s.active).length },
     { id: 'catalogue', label: 'Catalogue', badge: releasesAll.length },
     { id: 'pressroom', label: 'Pressroom' },
+    { id: 'brand', label: 'Brand' },
   ] as const
+
+  const published = releasesAll.filter((r: any) => r.status === 'PUBLISHED')
+  const annualYear = published.length
+    ? Math.max(...published.map((r: any) => new Date(r.publishedAt ?? r.scheduledAt ?? 0).getUTCFullYear()))
+    : 0
+  const annualCount = published.filter(
+    (r: any) => new Date(r.publishedAt ?? r.scheduledAt ?? 0).getUTCFullYear() === annualYear
+  ).length
   type TabId = (typeof TABS)[number]['id']
 
   function go(t: TabId) {
@@ -377,7 +395,7 @@ export default function AdminPage() {
       <header className="mx-auto w-full max-w-[1160px] px-5 pt-7 sm:px-8">
         <div className="flex items-center justify-between gap-4">
           <Link href="/" className="text-ink transition-colors hover:text-cobalt">
-            <LogoMark size={14} />
+            <LogoMark />
           </Link>
           <div className="flex items-center gap-4">
             <span className="kicker text-[9.5px]">Press office</span>
@@ -886,12 +904,176 @@ export default function AdminPage() {
           </div>
         </section>
         )}
+
+        {/* brand kit */}
+        {tab === 'brand' && (
+        <section className="pt-8">
+          <h2 className="font-bricolage text-[18px] font-bold uppercase tracking-[-0.02em]">Brand kit</h2>
+          <p className="kicker mt-2 text-[9.5px]">Logo, icon, colour and type — everything for Shopify assets</p>
+          <div className="rule-double mt-3" aria-hidden="true" />
+
+          {/* wordmark */}
+          <p className="kicker mt-6 text-[9px]">The wordmark</p>
+          <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="card flex h-28 items-center justify-center">
+              <LogoMark />
+            </div>
+            <div className="card flex h-28 items-center justify-center" style={{ background: '#131311', ['--ink' as any]: '#faf8f3' }}>
+              <LogoMark />
+            </div>
+          </div>
+          <ul className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1.5">
+            <li><a className="u-link" href="/brand/logo.svg" download>logo.svg ↓</a></li>
+            <li><a className="u-link" href="/brand/logo-1600.png" download>logo-1600.png ↓</a></li>
+            <li><a className="u-link" href="/brand/logo-reverse.svg" download>logo-reverse.svg ↓</a></li>
+            <li><a className="u-link" href="/brand/logo-reverse-1600.png" download>logo-reverse-1600.png ↓</a></li>
+          </ul>
+
+          {/* icon */}
+          <p className="kicker mt-8 text-[9px]">The icon</p>
+          <div className="mt-3 flex items-end gap-5">
+            <img src="/icon.svg" alt="ft icon" className="h-20 w-20 rounded-[3px] border border-line" />
+            <img src="/brand/icon-1024.png" alt="ft icon 1024" className="h-12 w-12 rounded-[3px] border border-line" />
+            <img src="/icon.svg" alt="ft icon small" className="h-7 w-7 rounded-[3px] border border-line" />
+          </div>
+          <ul className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1.5">
+            <li><a className="u-link" href="/brand/icon.svg" download>icon.svg ↓</a></li>
+            <li><a className="u-link" href="/brand/icon-1024.png" download>icon-1024.png ↓</a></li>
+          </ul>
+
+          {/* palette */}
+          <p className="kicker mt-8 text-[9px]">Palette — click a swatch to copy the hex</p>
+          <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+            <Swatch name="Canvas" hex="#f3efe7" />
+            <Swatch name="Ink" hex="#131311" />
+            <Swatch name="Accent" hex="#c93b2b" />
+            <Swatch name="Orange" hex="#FF4F1F" />
+            <Swatch name="Cream" hex="#f3efe7" />
+          </div>
+          <p className="kicker mt-6 text-[9px]">Press stock</p>
+          <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+            {PRESS_COLOURS.map((hex, i) => (
+              <Swatch key={hex} name={['Cobalt', 'Vermilion', 'Sage', 'Ochre', 'Plum', 'Petrol'][i] ?? hex} hex={hex} />
+            ))}
+          </div>
+          <p className="kicker mt-6 text-[9px]">Collections</p>
+          <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            {SHELVES.map((s) => (
+              <Swatch key={s} name={s} hex={SHELF_COLOURS[s]} />
+            ))}
+          </div>
+
+          {/* type */}
+          <p className="kicker mt-8 text-[9px]">Type</p>
+          <div className="mt-3 divide-y divide-line-soft">
+            <div className="flex items-baseline justify-between gap-4 py-3">
+              <span className="font-bricolage text-[24px] font-bold uppercase leading-none tracking-[-0.02em]">Bricolage Grotesque</span>
+              <span className="kicker shrink-0 text-[8.5px]">display — titles</span>
+            </div>
+            <div className="flex items-baseline justify-between gap-4 py-3">
+              <span className="font-jetbrains text-[11px] uppercase tracking-[0.22em]">JetBrains Mono</span>
+              <span className="kicker shrink-0 text-[8.5px]">kickers — labels</span>
+            </div>
+            <div className="flex items-baseline justify-between gap-4 py-3">
+              <span className="font-jakarta text-[15px]">Plus Jakarta Sans</span>
+              <span className="kicker shrink-0 text-[8.5px]">body — notes</span>
+            </div>
+            <div className="flex items-baseline justify-between gap-4 py-3">
+              <span style={{ fontFamily: 'var(--next-inter-tight), sans-serif', fontWeight: 900 }} className="text-[24px] leading-none tracking-[-0.04em]">Inter Tight 900</span>
+              <span className="kicker shrink-0 text-[8.5px]">wordmark only</span>
+            </div>
+          </div>
+
+          {/* rules */}
+          <p className="kicker mt-8 text-[9px]">House rules</p>
+          <ul className="mt-3 space-y-1.5 text-[12.5px] text-body">
+            <li>· Cream ink on colour, ink on paper — never the reverse.</li>
+            <li>· The tune block is orange on paper; on a press band it wears the pressing's colour.</li>
+            <li>· Square corners, double rules, no gradients, no shadows, no full stops.</li>
+            <li>· Kickers are always uppercase mono with wide tracking.</li>
+          </ul>
+
+          {/* product line — merch ideas for Shopify */}
+          <div className="rule-double mt-10" aria-hidden="true" />
+          <p className="kicker mt-6 text-[9px]">Product line</p>
+          <p className="mt-2 max-w-[60ch] text-[12.5px] leading-[1.7] text-body">
+            Ideas for the Shopify shop — the annual is print-ready now, the rest are concepts waiting on demand.
+          </p>
+
+          {/* the annual */}
+          {annualYear > 0 && (
+            <a
+              href={`/zine/${annualYear}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="card group mt-4 grid grid-cols-1 gap-5 p-5 transition-colors hover:border-ink sm:grid-cols-[minmax(0,150px)_1fr] sm:items-center"
+            >
+              <div className="aspect-[148/210] w-full overflow-hidden rounded-[3px] border border-line bg-frame">
+                <div className="flex h-full flex-col p-3">
+                  <span className="h-1.5 w-full" style={{ background: '#FF4F1F' }} />
+                  <p className="kicker mt-2.5 text-[7px]">Friday Tune</p>
+                  <p className="mt-0.5 font-bricolage text-[34px] font-bold leading-none tracking-[-0.04em]">{annualYear}</p>
+                  <p className="kicker mt-auto text-[7px]">The annual</p>
+                </div>
+              </div>
+              <div>
+                <div className="flex items-baseline gap-3">
+                  <p className="font-bricolage text-[19px] font-bold uppercase tracking-[-0.01em] group-hover:text-vermilion">The Annual {annualYear}</p>
+                  <span className="kicker shrink-0 text-[8px] text-vermilion">print-ready</span>
+                </div>
+                <p className="mt-2.5 text-[12.5px] leading-[1.7] text-body">
+                  Every pressing of the year, one A5 page each — tune, liner notes, artist, the record it came from.
+                </p>
+                <p className="kicker mt-3 text-[8.5px] text-muted">
+                  A5 · {annualCount + 2} pages · open the print preview →
+                </p>
+              </div>
+            </a>
+          )}
+
+          {/* concepts */}
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {PRODUCT_IDEAS.map((p) => (
+              <div key={p.name} className="card flex flex-col p-4">
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className="font-bricolage text-[14px] font-bold uppercase leading-tight">{p.name}</p>
+                  <span className="kicker shrink-0 text-[8px] text-faint">concept</span>
+                </div>
+                <p className="mt-2.5 flex-1 text-[12px] leading-[1.65] text-body">{p.line}</p>
+                <p className="kicker mt-3 text-[8px] text-muted">{p.spec}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+        )}
       </main>
 
       {showToast && (
         <div className="card fixed right-4 top-20 z-20 px-4 py-3 text-[12.5px]">Pressed — it publishes automatically.</div>
       )}
     </div>
+  )
+}
+
+function Swatch({ name, hex }: { name: string; hex: string }) {
+  const [copied, setCopied] = useState(false)
+  return (
+    <button
+      type="button"
+      title="Copy hex"
+      className="card flex items-center gap-2.5 p-2.5 text-left transition-colors hover:border-ink"
+      onClick={async () => {
+        try { await navigator.clipboard.writeText(hex) } catch { return }
+        setCopied(true)
+        setTimeout(() => setCopied(false), 1200)
+      }}
+    >
+      <span className="h-8 w-8 shrink-0 rounded-[2px] border border-line" style={{ background: hex }} />
+      <span className="min-w-0">
+        <span className="block font-bricolage text-[12px] font-bold uppercase leading-tight">{name}</span>
+        <span className="kicker text-[8.5px]">{copied ? 'copied' : hex}</span>
+      </span>
+    </button>
   )
 }
 

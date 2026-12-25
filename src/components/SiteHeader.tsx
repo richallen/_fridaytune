@@ -4,27 +4,27 @@ import LogoMark from "@/components/LogoMark";
 
 export default function SiteHeader() {
   return (
-    <header className="mx-auto w-full max-w-[1160px] px-5 pt-7 sm:px-8">
+    <header className="mx-auto w-full max-w-[1160px] px-5 pt-7 sm:px-8 print:hidden">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-4">
         <Link href="/" className="text-ink transition-colors hover:text-vermilion">
-          <LogoMark size={14} />
+          <LogoMark />
         </Link>
-        <nav className="order-3 flex w-full items-center justify-between gap-2 sm:order-none sm:w-auto sm:flex-1 sm:justify-end sm:gap-4">
+        <nav className="order-3 flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 sm:order-none sm:w-auto sm:flex-nowrap sm:flex-1 sm:justify-end sm:gap-4">
           <Link
             href="/archives"
-            className="kicker py-1.5 text-[9.5px] transition-colors hover:text-vermilion"
+            className="kicker whitespace-nowrap py-1.5 text-[9.5px] transition-colors hover:text-vermilion"
           >
             The archives
           </Link>
           <Link
             href="/collections"
-            className="kicker py-1.5 text-[9.5px] transition-colors hover:text-vermilion"
+            className="kicker whitespace-nowrap py-1.5 text-[9.5px] transition-colors hover:text-vermilion"
           >
             Collections
           </Link>
           <Link
             href="/submit"
-            className="kicker py-1.5 text-[9.5px] transition-colors hover:text-vermilion"
+            className="kicker whitespace-nowrap py-1.5 text-[9.5px] transition-colors hover:text-vermilion"
           >
             Suggest a tune
           </Link>

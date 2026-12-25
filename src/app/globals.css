@@ -162,6 +162,9 @@ body::before {
 
 /* the press band — the top section wears this week's stock colour */
 .press-band {
+  /* the logo block inverts on a band: cream block, tune in the press colour */
+  --logo-block: var(--label-ink);
+  --logo-tune: var(--press);
   --ink: var(--label-ink);
   --body: var(--label-ink);
   --muted: var(--label-muted);
@@ -344,4 +347,52 @@ select.field {
 .press-band .strip:hover {
   background: rgba(243, 239, 231, 0.07);
   border-color: var(--label-line);
+}
+
+/* ---- the annual zine — a real printed document ---- */
+@page zine {
+  size: A5 portrait;
+  margin: 0;
+}
+.zine-doc {
+  page: zine;
+}
+/* each sheet is a physical A5 page on screen; a page break in print */
+.zine-sheet {
+  position: relative;
+  aspect-ratio: 148 / 210;
+  background: #f3efe7;
+  color: #131311;
+  border: 1px solid rgba(19, 19, 17, 0.14);
+  border-radius: 3px;
+  overflow: hidden;
+  box-shadow: 0 2px 12px rgba(19, 19, 17, 0.09);
+}
+.zine-cover {
+  background: #131311;
+  color: #f3efe7;
+}
+.zine-cover,
+.zine-bleed {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.zine-inner {
+  padding: 22px 24px;
+  height: 100%;
+}
+@media print {
+  .zine-sheet {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    aspect-ratio: auto;
+    min-height: 100vh;
+    break-after: page;
+    page-break-after: always;
+  }
+  .zine-sheet:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
 }
