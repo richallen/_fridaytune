@@ -65,7 +65,7 @@ export default async function ShelfPage({ params }: Params) {
             {shelf}
           </p>
 
-          <div className="mt-8 grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_300px]">
+          <div className="mt-8 grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,1fr)_300px]">
             {/* the shelf */}
             <div>
               <h1 className="font-bricolage text-[clamp(30px,5vw,46px)] font-bold uppercase leading-none tracking-[-0.02em]">

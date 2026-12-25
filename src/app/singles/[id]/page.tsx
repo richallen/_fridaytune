@@ -65,7 +65,7 @@ export default async function SinglePage({ params }: Params) {
             {edition.catalogue}
           </p>
           {hasAbout ? (
-            <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
+            <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
               <SingleLabel edition={edition} />
               <aside className="flex flex-col gap-9">
                 {edition.artistBio && (

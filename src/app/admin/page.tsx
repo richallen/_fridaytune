@@ -416,7 +416,7 @@ export default function AdminPage() {
         </nav>
 
         {tab === 'press' && (
-        <div className="grid gap-6 pt-8 lg:grid-cols-[1fr_380px]">
+        <div className="grid grid-cols-1 gap-6 pt-8 lg:grid-cols-[1fr_380px]">
           {/* form */}
           <section className="card p-6 sm:p-8">
             <h1 className="font-bricolage text-[22px] font-bold uppercase tracking-[-0.02em]">Press a single</h1>
@@ -485,7 +485,7 @@ export default function AdminPage() {
                 {errors.spotifyUrl && <p className="mt-1.5 text-xs text-vermilion">{errors.spotifyUrl}</p>}
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label className="kicker mb-1.5 block text-[9px]">Title</label>
                   <input className="field" value={title} onChange={(e) => setTitle(e.target.value)} required />
@@ -512,7 +512,7 @@ export default function AdminPage() {
                 <textarea className="field" value={albumBio} onChange={(e) => setAlbumBio(e.target.value)} placeholder="What the record is, how it was made or received — a short paragraph." style={{ minHeight: 84 }} />
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div>
                   <label className="kicker mb-1.5 block text-[9px]">Collection</label>
                   <select className="field" value={mood} onChange={(e) => setMood(e.target.value)}>
@@ -663,7 +663,7 @@ export default function AdminPage() {
             <span className="kicker text-[9px]">Stats & configuration</span>
           </div>
           <div className="rule-double mt-3" aria-hidden="true" />
-          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <HealthCard label="Scheduled" value={health?.counts?.scheduled ?? '—'} />
             <HealthCard label="Published" value={health?.counts?.published ?? '—'} />
             <HealthCard label="Failed" value={health?.counts?.failed ?? '—'} />
@@ -672,18 +672,18 @@ export default function AdminPage() {
 
           {/* signals — visits, plays, click-throughs */}
           <h3 className="kicker mt-6 text-[9px]">Signals</h3>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <HealthCard label="Visits · 7d" value={stats?.views?.d7 ?? '—'} sub={`${stats?.views?.d30 ?? '—'} last 30d · ${stats?.views?.today ?? '—'} today`} />
             <HealthCard label="Plays · 7d" value={stats?.plays?.d7 ?? '—'} sub={`${stats?.plays?.d30 ?? '—'} last 30d`} />
             <HealthCard label="Click-throughs · 7d" value={stats?.clicks?.d7 ?? '—'} sub={`${stats?.clicks?.d30 ?? '—'} last 30d`} />
             <HealthCard label="CTR · 7d" value={stats ? `${stats.ctr}%` : '—'} sub="clicks per visit" />
           </div>
-          <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
             <TopList title="Most read" rows={stats?.topPages} />
             <TopList title="Most played" rows={stats?.topPlays} />
             <TopList title="Most clicked" rows={stats?.topClicks} />
           </div>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <div className="card p-4">
               <p className="kicker text-[9px]">Last published</p>
               <p className="mt-2 text-[13px] text-body">{health?.lastPublishedAt ? new Date(health.lastPublishedAt).toLocaleString() : '—'}</p>
@@ -1244,14 +1244,14 @@ function EditPanel({ r, onClose, onSaved }: { r: any; onClose: () => void; onSav
 
   const label = 'kicker mb-1.5 block text-[9px]'
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <div className="flex items-baseline justify-between">
         <p className="kicker text-[9.5px]">
           Editing {r.issue ? `FT-${String(r.issue).padStart(3, '0')}` : 'pressing'}
         </p>
         <button className="u-link text-[10px]" onClick={onClose}>Close</button>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <label className={label}>Title</label>
           <input className="field" value={f.title} onChange={set('title')} />
@@ -1261,7 +1261,7 @@ function EditPanel({ r, onClose, onSaved }: { r: any; onClose: () => void; onSav
           <input className="field" value={f.artist} onChange={set('artist')} />
         </div>
       </div>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div>
           <label className={label}>Spotify URL</label>
           <input className="field" value={f.spotifyUrl} onChange={set('spotifyUrl')} />
@@ -1279,7 +1279,7 @@ function EditPanel({ r, onClose, onSaved }: { r: any; onClose: () => void; onSav
         <label className={label}>Liner notes</label>
         <textarea className="field" value={f.description} onChange={set('description')} />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <label className={label}>About the artist</label>
           <textarea className="field" style={{ minHeight: 84 }} value={f.artistBio} onChange={set('artistBio')} />
@@ -1289,7 +1289,7 @@ function EditPanel({ r, onClose, onSaved }: { r: any; onClose: () => void; onSav
           <textarea className="field" style={{ minHeight: 84 }} value={f.albumBio} onChange={set('albumBio')} />
         </div>
       </div>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div>
           <label className={label}>Collection</label>
           <select className="field" value={f.mood} onChange={set('mood')}>
@@ -1306,7 +1306,7 @@ function EditPanel({ r, onClose, onSaved }: { r: any; onClose: () => void; onSav
           <input className="field" value={f.location} onChange={set('location')} />
         </div>
       </div>
-      <div className="grid gap-4 sm:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
         <div className="sm:col-span-2">
           <label className={label}>Album</label>
           <input className="field" value={f.album} onChange={set('album')} />
@@ -1320,7 +1320,7 @@ function EditPanel({ r, onClose, onSaved }: { r: any; onClose: () => void; onSav
           <input type="date" className="field" value={f.date} onChange={set('date')} />
         </div>
       </div>
-      <div className="grid gap-4 sm:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
         <div className="sm:col-span-2">
           <label className={label}>Label</label>
           <input className="field" value={f.albumLabel} onChange={set('albumLabel')} placeholder="Hyperdub" />

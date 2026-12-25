@@ -19,7 +19,7 @@ export default async function CollectionsPage() {
       <main className="mx-auto w-full max-w-[880px] px-5 pb-16 pt-10 sm:px-8">
         <p className="kicker text-center text-[9.5px]">Collections</p>
 
-        <div className="mt-10 grid gap-4 sm:grid-cols-2">
+        <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2">
           {SHELVES.map((shelf) => {
             const items = editions.filter((e) => e.genre === shelf);
             return (

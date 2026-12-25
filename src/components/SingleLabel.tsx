@@ -19,32 +19,32 @@ export default function SingleLabel({ edition }: { edition: Edition }) {
         </div>
         <div className="rule-double mt-3" aria-hidden="true" />
 
-        <div className="mt-6 grid items-center gap-10 md:grid-cols-[1fr_340px] lg:grid-cols-[1fr_380px]">
-          {/* label type */}
-          <div className="min-w-0">
-            <h1 className="font-bricolage text-[clamp(32px,4.8vw,60px)] font-bold uppercase leading-[0.98] tracking-[-0.03em] [text-wrap:balance]">
-              {edition.title}
-            </h1>
-            <p className="kicker mt-3.5 text-[11.5px]">
-              {edition.artist}
-            </p>
+        <div className="mt-6">
+          {/* label type — full width so long titles set as a headline */}
+          <h1 className="font-bricolage text-[clamp(30px,4.6vw,54px)] font-bold uppercase leading-[0.98] tracking-[-0.03em] [text-wrap:balance]">
+            {edition.title}
+          </h1>
+          <p className="kicker mt-3.5 text-[11.5px]">
+            {edition.artist}
+          </p>
 
+          <div className="mt-7 grid grid-cols-1 items-start gap-8 md:grid-cols-[minmax(0,1fr)_300px] lg:grid-cols-[minmax(0,1fr)_340px]">
             {edition.notes && (
-              <p className="mt-6 max-w-[56ch] text-[15.5px] leading-[1.8] text-body">
+              <p className="max-w-[56ch] text-[15.5px] leading-[1.8] text-body">
                 {edition.notes}
               </p>
             )}
-          </div>
 
-          {/* sleeve */}
-          <div className="mx-auto w-[250px] md:w-full">
-            <div className="rounded-[2px] border border-line bg-frame p-[9px]">
-              <div className="aspect-square w-full overflow-hidden rounded-[1px]">
-                <SleeveArt
-                  coverUrl={edition.coverUrl}
-                  seed={edition.id + edition.title}
-                  title={edition.title}
-                />
+            {/* sleeve — sits beside the notes, below the title */}
+            <div className="mx-auto w-[240px] md:col-start-2 md:mx-0 md:w-full">
+              <div className="rounded-[2px] border border-line bg-frame p-[9px]">
+                <div className="aspect-square w-full overflow-hidden rounded-[1px]">
+                  <SleeveArt
+                    coverUrl={edition.coverUrl}
+                    seed={edition.id + edition.title}
+                    title={edition.title}
+                  />
+                </div>
               </div>
             </div>
           </div>
